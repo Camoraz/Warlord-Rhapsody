@@ -28,23 +28,22 @@
 
 1. [System overview](#system-overview)
 2. [Repository scope](#repository-scope)
-3. [Media](#media)
-4. [Architecture overview](#architecture-overview)
-5. [Core execution pipeline: Action → Decide → Event → Apply](#core-execution-pipeline-action--decide--event--apply)
-6. [Domain model](#domain-model)
-7. [Systems: the rules layer](#systems-the-rules-layer)
-8. [Ability system](#ability-system)
-9. [Application layer: authority and state replication](#application-layer-authority-and-state-replication)
-10. [Input: deterministic state machine](#input-deterministic-state-machine)
-11. [Presentation](#presentation)
-12. [Hex grid mathematics](#hex-grid-mathematics)
-13. [Testing strategy](#testing-strategy)
-14. [Architectural decisions and trade-offs](#architectural-decisions-and-trade-offs)
-15. [Scope and limitations](#scope-and-limitations)
-16. [Tech stack](#tech-stack)
-17. [Repository layout](#repository-layout)
-18. [Credits](#credits)
-
+3. [Architecture overview](#architecture-overview)
+4. [Core execution pipeline: Action → Decide → Event → Apply](#core-execution-pipeline-action--decide--event--apply)
+5. [Domain model](#domain-model)
+6. [Systems: the rules layer](#systems-the-rules-layer)
+7. [Ability system](#ability-system)
+8. [Application layer: authority and state replication](#application-layer-authority-and-state-replication)
+9. [Input: deterministic state machine](#input-deterministic-state-machine)
+10. [Presentation](#presentation)
+11. [Hex grid mathematics](#hex-grid-mathematics)
+12. [Testing strategy](#testing-strategy)
+13. [Architectural decisions and trade-offs](#architectural-decisions-and-trade-offs)
+14. [Scope and limitations](#scope-and-limitations)
+15. [Tech stack](#tech-stack)
+16. [Repository layout](#repository-layout)
+17. [Credits](#credits)
+18. 
 ---
 
 ## System overview
@@ -83,40 +82,6 @@ Three subsystems from the full product specification are outside the scope of th
 1. **Network transport:** The repository implements the transport-agnostic `IGameAuthority` boundary and an in-process `LocalGameAuthority`, without socket/RPC serialization.
 2. **Procedural world generation:** Maps are currently instantiated from static `MapDefinition` data rather than a procedural generator.
 3. **Faction content rosters:** Units and abilities are data-defined (`ScriptableObject`s); adding faction content requires zero code changes (see [decision 8](#8-units-and-abilities-are-data-code-only-defines-primitives)).
-
----
-
-## Media
-
-### Gameplay
-
-<p align="center">
-  <img src="docs/images/gameplay-01.png" width="49%" alt="Hexagonal battlefield overview" />
-  <img src="docs/images/gameplay-02.png" width="49%" alt="Selected unit with reachable movement overlay" />
-</p>
-<p align="center">
-  <sub><b>Left:</b> Hex battlefield layout &nbsp;|&nbsp; <b>Right:</b> Reachability map computed via <code>MovementSystem.Build</code> and rendered by <code>DecalGridRenderer</code></sub>
-</p>
-
-<p align="center">
-  <img src="docs/images/gameplay-03.png" width="49%" alt="Multi-step ability targeting overlay" />
-  <img src="docs/images/gameplay-04.png" width="49%" alt="Initiative queue and unit telemetry HUD" />
-</p>
-<p align="center">
-  <sub><b>Left:</b> Constraint-bounded ability target acquisition &nbsp;|&nbsp; <b>Right:</b> Initiative queue and unit state inspector</sub>
-</p>
-
-### Motion & tooling
-
-<p align="center">
-  <img src="docs/images/movement.gif" width="70%" alt="Spline-interpolated unit traversal across hex centers" />
-</p>
-<p align="center"><sub>Asynchronous playback of <code>UnitMovedEvent</code> using constant-speed Catmull-Rom spline traversal</sub></p>
-
-<p align="center">
-  <img src="docs/images/editor-ability.png" width="60%" alt="Inspector serialization of AbilityDefinition" />
-</p>
-<p align="center"><sub>Polymorphic <code>AbilityStep</code> and <code>AbilityOutcome</code> composition serialized via <code>[SerializeReference]</code></sub></p>
 
 ---
 
