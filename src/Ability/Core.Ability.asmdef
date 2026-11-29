@@ -1,0 +1,18 @@
+{
+    "name": "Core.Ability",
+    "rootNamespace": "",
+    "references": [
+        "GUID:6ff9ed31746fac9cca8ea7a241bf3833",
+        "GUID:49b49c76ee64f6b41bf28ef951cb0e50",
+        "GUID:409a7b41a255bd65d91b62a7e89ea68e"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

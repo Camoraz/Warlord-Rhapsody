@@ -1,0 +1,22 @@
+{
+    "name": "Core.Client",
+    "rootNamespace": "",
+    "references": [
+        "GUID:6ff9ed31746fac9cca8ea7a241bf3833",
+        "GUID:409a7b41a255bd65d91b62a7e89ea68e",
+        "GUID:db74689b3cd27a46cb4bc5a75789165a",
+        "GUID:aec55e7e75cdb2c118b8887cc0beb442",
+        "GUID:e640ce63d4e88959c82073791c5fa9ec",
+        "GUID:481fc09c55fb74a33a4ec3a9b264d8eb",
+        "GUID:07d14fcc88374a92ca9ffbb868e166f6"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

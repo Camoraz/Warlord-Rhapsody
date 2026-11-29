@@ -1,0 +1,20 @@
+{
+    "name": "Core.Input",
+    "rootNamespace": "",
+    "references": [
+        "GUID:75469ad4d38634e559750d17036d5f7c",
+        "GUID:409a7b41a255bd65d91b62a7e89ea68e",
+        "GUID:6ff9ed31746fac9cca8ea7a241bf3833",
+        "GUID:e640ce63d4e88959c82073791c5fa9ec",
+        "GUID:07d14fcc88374a92ca9ffbb868e166f6"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

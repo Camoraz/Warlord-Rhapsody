@@ -1,0 +1,16 @@
+{
+    "name": "Core.Systems",
+    "rootNamespace": "",
+    "references": [
+        "GUID:6ff9ed31746fac9cca8ea7a241bf3833"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
