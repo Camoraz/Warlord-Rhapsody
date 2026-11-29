@@ -9,8 +9,8 @@ public class InputContext
 {
     public int LocalPlayerId;
 
-    public Func<GameState> GetState { get; } // Always up-to-date query access
-    public Action<GameAction> DispatchAction { get; } // How we send actions (local or network, doesn't matter)
+    public Func<GameState> GetState { get; }
+    public Action<GameAction> DispatchAction { get; }
 
     // UI / visuals
     public ILocalView View { get; }
