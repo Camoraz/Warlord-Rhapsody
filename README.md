@@ -10,7 +10,8 @@
   <img alt="Unity" src="https://img.shields.io/badge/Unity-6.0-000000?logo=unity&logoColor=white">
   <img alt="C#" src="https://img.shields.io/badge/C%23-9.0-239120?logo=csharp&logoColor=white">
   <img alt="Render pipeline" src="https://img.shields.io/badge/Render_pipeline-URP-blue">
-  <img alt="Tests" src="https://img.shields.io/badge/EditMode_tests-40-brightgreen">
+  <img alt="Tests" src="https://img.shields.io/badge/EditMode_tests-157-brightgreen">
+  <img alt="Coverage" src="https://img.shields.io/badge/Coverage-94%25_(4_modules)-brightgreen">
 </p>
 
 <p align="center">
@@ -26,85 +27,64 @@
 
 ## Table of contents
 
-1. [System overview](#system-overview)
-2. [Repository scope](#repository-scope)
-3. [Architecture overview](#architecture-overview)
-4. [Core execution pipeline: Action → Decide → Event → Apply](#core-execution-pipeline-action--decide--event--apply)
-5. [Domain model](#domain-model)
-6. [Systems: the rules layer](#systems-the-rules-layer)
-7. [Ability system](#ability-system)
-8. [Application layer: authority and state replication](#application-layer-authority-and-state-replication)
-9. [Input: state machine](#input-state-machine)
-10. [Presentation](#presentation)
-11. [Hex grid mathematics](#hex-grid-mathematics)
-12. [Testing strategy](#testing-strategy)
-13. [Architectural decisions and trade-offs](#architectural-decisions-and-trade-offs)
-14. [Scope and limitations](#scope-and-limitations)
-15. [Tech stack](#tech-stack)
-16. [Repository layout](#repository-layout)
-17. [Credits](#credits)
+1. [Overview & repository scope](#1-overview--repository-scope)
+2. [Architecture & execution pipeline](#2-architecture--execution-pipeline)
+3. [Simulation core](#3-simulation-core)
+   - [Domain model](#domain-model)
+   - [Rules & systems](#rules--systems)
+   - [Ability system](#ability-system)
+   - [Authority & state replication](#authority--state-replication)
+4. [Client & presentation layer](#4-client--presentation-layer)
+   - [Input state machine](#input-state-machine)
+   - [Presentation](#presentation)
+   - [Hex grid mathematics](#hex-grid-mathematics)
+5. [Testing strategy](#5-testing-strategy)
+6. [Key architectural decisions](#6-key-architectural-decisions)
+7. [Scope & limitations](#7-scope--limitations)
+8. [Tech stack & repository layout](#8-tech-stack--repository-layout)
+9. [Credits](#9-credits)
 
 ---
 
-## System overview
+## 1. Overview & repository scope
 
-**Warlord Rhapsody** is a turn-based tactical strategy game played on a discrete hexagonal grid, designed for 2–6 players in free-for-all or team configurations. Players manage unit positioning, an action economy, and multi-step abilities.
-
-- **Genre:** Turn-based tactical strategy (hexagonal topology)
-- **Target Platform:** PC
-- **Engine:** Unity 6.0 (URP), C# 9.0
-- **Engineering:** Solo developer (all runtime, tooling, and test code in this repository)
-- **Art:** Solo artist (see [Credits](#credits))
+**Warlord Rhapsody** is a PC turn-based tactical strategy game on a discrete hexagonal grid for 2–6 players (free-for-all or teams), built in Unity 6.0 (URP) and C# 9.0 by a solo developer alongside a solo artist (see [Credits](#9-credits)).
 
 ### Implemented simulation mechanics
 
-- **Initiative-driven turn order:** Individual units, rather than entire player factions, act sequentially from an initiative queue. The queue is rebuilt at the start of each round, sorted by `speed` descending with entity `Id` ascending as a deterministic tie-breaker. Units spawned mid-round join the back of the current queue.
-- **Persistent stamina economy:** Stamina persists across turns. Entering each tile deducts stamina; a fixed recovery value is applied at the start of the unit's next turn, clamped to the unit's maximum stamina.
-- **Per-turn movement cap:** A hard tile-traversal limit per turn (`RemainingMoves`) operates independently of the stamina pool.
-- **Data-driven ability pipeline:** Abilities are composed from target-acquisition steps and effect-resolution outcomes, authored as `ScriptableObject` assets and executed through the standard action validation pipeline. Range-checked damage and unit-spawn outcomes are implemented; see [Scope and limitations](#scope-and-limitations) for what is not yet enforced.
+- **Initiative-driven turn order:** Individual units act sequentially from a per-round initiative queue sorted by `speed` descending, with entity `Id` ascending as a deterministic tie-breaker. Mid-round spawns append to the back of the active queue.
+- **Persistent stamina economy:** Stamina carries across turns; entering tiles deducts stamina, and a fixed recovery value is applied at the start of the unit's next turn (clamped to max stamina).
+- **Per-turn movement cap:** A hard per-turn tile limit (`RemainingMoves`) operates independently of the stamina pool.
+- **Data-driven ability pipeline:** `ScriptableObject` abilities compose target-acquisition steps with effect-resolution outcomes and execute through the standard validation pipeline (range-checked damage and unit-spawn outcomes are implemented; see [Scope & limitations](#7-scope--limitations)).
 
----
+### Repository scope
 
-## Repository scope
-
-This repository is an architectural extraction of the full production project. It contains the hand-written gameplay simulation, client architecture, per-module design documentation, and EditMode test suite (about 5,000 lines of C# including tests, blank lines and comments, excluding generated Input System bindings).
+This repository is an architectural extraction (~5,000 lines of hand-written C# including tests and comments, excluding generated Input System bindings). Because binary assets and `ProjectSettings` are omitted, it cannot be opened directly as a runnable Unity project and is structured for architectural review.
 
 | Included | Excluded |
 |---|---|
-| Runtime C# modules organized by `.asmdef` boundary | Binary art assets, 3D models, animations, audio |
-| Module-level architectural documentation and diagrams | Unity scenes, prefabs, UI layouts |
+| Runtime C# modules partitioned by `.asmdef` boundaries | Binary art assets, 3D models, animations, audio |
+| Per-module architectural docs and diagrams | Unity scenes, prefabs, UI layouts |
 | NUnit / NSubstitute EditMode test suite | Serialized `ScriptableObject` content assets (units, abilities) |
 | Assembly definition manifests (`.asmdef`) | Custom shaders, Shader Graph assets, `ProjectSettings` |
 
-Because binary assets and project settings are excluded, this directory cannot be opened directly as a runnable Unity project; it is structured for architectural review and code inspection.
-
-Four areas are outside the scope of this codebase:
-1. **Network transport:** The repository implements the transport-agnostic `IGameAuthority` boundary and an in-process `LocalGameAuthority`, without socket/RPC serialization.
-2. **Match persistence and replay:** Events are not stored or serialized. The structure (immutable events folded by a single applier) is compatible with replay, but nothing implements it yet.
-3. **Procedural world generation:** Maps are currently instantiated from static `MapDefinition` data rather than a procedural generator.
-4. **Faction content rosters:** Units and abilities are data-defined (`ScriptableObject`s); adding content requires no code changes unless a new primitive is needed (see [decision 8](#8-units-and-abilities-are-data-code-only-defines-primitives)).
+**Out of scope:** (1) **Network transport** (implements `IGameAuthority` and in-process `LocalGameAuthority`, without sockets/RPC); (2) **Match persistence & replay** (events are not stored or serialized); (3) **Procedural world generation** (maps load from static `MapDefinition` data); (4) **Faction rosters** (data-defined via `ScriptableObject`s; see [decision 8](#8-units-and-abilities-are-data-code-only-defines-primitives)).
 
 ---
 
-## Architecture overview
+## 2. Architecture & execution pipeline
 
-The codebase separates the deterministic simulation from engine-coupled presentation:
+The simulation never touches scenes or `MonoBehaviour`s: rules are static C# functions over read-only interfaces, allowing the full simulation to run headlessly in EditMode tests. It is **not engine-free**: `Domain`, `Systems`, and `Ability` reference `UnityEngine` for value types/utilities (`Mathf`, `Debug`), `ScriptableObject` definitions, and `Resources`-backed registries (`UnitDB`, `AbilityDB`) (see [decision 17](#17-pragmatic-engine-coupling-in-the-rules-layer)).
 
-> **The simulation never touches scenes or `MonoBehaviour`s.** Rules are plain C# static functions over read-only state interfaces, so the whole simulation runs headlessly in EditMode unit tests without scene instantiation.
->
-> It is **not engine-free**. `Domain`, `Systems`, and `Ability` still reference `UnityEngine` for utilities and value types (`Mathf`, `Debug`), for `ScriptableObject` content definitions, and for `Resources`-based content registries (`UnitDB`, `AbilityDB`). See [decision 17](#17-pragmatic-engine-coupling-in-the-rules-layer).
+### Architectural classification
 
-Engine-facing subsystems (`Input`, `UI`, `Presentation`) interact with the simulation through narrow read-only state views, interfaces, and delegates rather than through mutable state or rules directly.
-
-### What this architecture is, and is not
-
-- **It is** a decider-style command/event architecture with a Functional Core / Imperative Shell split and type-level read/write segregation. Immutable `GameAction`s are decided by a pure rules core (`Decide`) over `IReadOnlyGameState` into `GameEvent`s, which a single applier (`Apply`) folds into mutable `GameState`. An authority owns the authoritative state, and clients hold replicas that are updated by applying the same events through the same applier.
-- **It is not CQRS.** There is one underlying state model (`GameState`) rather than separate read projections, but read consumers (`Decide`, `Ability`, `Input`, `Presentation`, `UI`) interact with it exclusively through covariant read-only interfaces (`IReadOnlyGameState`, `IReadOnlyUnitState`, `IReadOnlyTileState`, etc.). State mutators and backing collections are `internal` to `Domain` and visible only to `Systems` via `[assembly: InternalsVisibleTo]`, enforcing immutability at compile time with zero wrapper allocations.
-- **It is not event sourced (yet).** State is the source of truth and events are deltas. Events are not persisted, and state is not rebuilt from them. The shape permits event sourcing, but see [Scope and limitations](#scope-and-limitations) for what replay would still need.
+- **Decider pattern + Functional Core / Imperative Shell:** Immutable `GameAction` commands are evaluated by pure rules (`Decide`) against `IReadOnlyGameState` into `GameEvent` facts, which a single applier (`Apply`) folds into mutable `GameState`. An authority owns the canonical state; clients hold replicas updated by folding the same events through the same applier.
+- **Type-level read/write segregation (not CQRS):** There is one state model (`GameState`), not separate read projections. Downstream modules (`Ability`, `Input`, `Presentation`, `UI`) and `Decide` consume covariant read-only interfaces (`IReadOnlyGameState`, `IReadOnlyUnitState`, `IReadOnlyTileState`, etc.). State setters and mutable collections are `internal` to `Domain` and exposed solely to `Systems` via `[assembly: InternalsVisibleTo]`, enforcing immutability at compile time with zero wrapper allocations.
+- **Delta events (not event sourced yet):** State is the source of truth; events are transient deltas rather than a persisted event log.
 
 ### Module dependency graph
 
-Module boundaries are enforced at compile time using Unity Assembly Definitions (`Core.*.asmdef`). Undeclared cross-module references fail compilation rather than relying on code-review discipline.
+Boundaries are enforced at compile time via Unity Assembly Definitions (`Core.*.asmdef`).
 
 ```mermaid
 graph TD
@@ -168,25 +148,21 @@ graph TD
     Client -.->|wires up| Systems
 ```
 
-*Implicit edges to `Domain` (shared state, read-only state interfaces, and definition vocabulary) are omitted from the diagram for clarity. `Domain` grants `InternalsVisibleTo` access exclusively to `Systems`. `IGameEventSink` lives in `Systems`, which is why `Presentation` can implement it without depending on `Application`.*
+*Implicit edges to `Domain` are omitted. `IGameEventSink` lives in `Systems`, allowing `Presentation` to implement it without referencing `Application`.*
 
 | Module | Responsibility |
 |---|---|
-| **Domain** | Core data structures (`GameState`, `UnitState`, `TileState`, `PlayerState`, `Edge`, `HexCoord`), their read-only interfaces (`IReadOnlyGameState`, `IReadOnlyUnitState`, `IReadOnlyTileState`, `IReadOnlyPlayerState`, `IReadOnlyEdge`), and static definitions (`UnitDefinition`, `MapDefinition`, `UnitDB`). All state setters and backing collections are `internal` (visible only to `Systems`). No outbound *project* dependencies (it does depend on `UnityEngine`). |
-| **Systems** | Pure validation rules (`Decide` over `IReadOnlyGameState`), immutable action/event/result/error contracts, the sole state mutator (`GameEventApplier`), the `IGameEventSink` listener contract, and `GameStateFactory` (map/state construction plus a fluent test `ScenarioBuilder`). |
-| **Ability** | Data-driven ability pipeline: target-acquisition steps (`AbilityStep`) and pure effect resolution (`AbilityOutcome` over `IReadOnlyGameState`), plus `CastAbilityAction` and `AbilityDB`. |
-| **Application** | The `IGameAuthority` boundary and the in-process authoritative dispatcher (`LocalGameAuthority`). |
-| **Input** | Input state machine translating pointer/hotkey events into `GameAction` commands while querying `IReadOnlyGameState`. |
-| **Presentation** | Asynchronous event playback, unit view management, decal grid overlays, spline pathing, and camera control over `IReadOnlyGameState`. |
-| **UI** | HUD views: unit info panel with ability buttons, initiative queue, end-turn control. |
-| **Client** | Composition root (`GameManager`): builds the authoritative and replica states, constructs the authority, and wires dependencies. |
-| **EventBus** | Lightweight, strongly typed publish/subscribe utility. Implemented but not currently used by the gameplay loop. |
+| **Domain** | Core state (`GameState`, `UnitState`, `TileState`, `PlayerState`, `Edge`, `HexCoord`), covariant `IReadOnly*` interfaces, and static definitions (`UnitDefinition`, `MapDefinition`, `UnitDB`). All mutators/backing collections are `internal` (visible only to `Systems`). No project dependencies. |
+| **Systems** | Pure validation (`Decide`), immutable action/event/result/error contracts, sole state mutator (`GameEventApplier`), `IGameEventSink`, and `GameStateFactory` (map setup + fluent test `ScenarioBuilder`). |
+| **Ability** | Data-driven ability pipeline: targeting steps (`AbilityStep`), pure effect resolvers (`AbilityOutcome`), `CastAbilityAction`, and `AbilityDB`. |
+| **Application** | `IGameAuthority` boundary and in-process authoritative dispatcher (`LocalGameAuthority`). |
+| **Input** | State machine translating pointer/hotkey input into `GameAction`s over `IReadOnlyGameState`. |
+| **Presentation** | Sequential async event playback, unit view management, decal grid overlays, spline pathing, and camera control. |
+| **UI** | HUD views: unit info panel, ability buttons, initiative queue, end-turn control. |
+| **Client** | Composition root (`GameManager`): builds authoritative/replica states and wires dependencies. |
+| **EventBus** | Typed pub/sub utility (implemented, unused by the gameplay loop). |
 
----
-
-## Core execution pipeline: Action → Decide → Event → Apply
-
-All world-state mutations traverse a single unidirectional pipeline built on a **Functional Core, Imperative Shell** split and a decider-style **decide / apply** structure (see [What this architecture is, and is not](#what-this-architecture-is-and-is-not)).
+### Execution pipeline: Action → Decide → Event → Apply
 
 ```mermaid
 sequenceDiagram
@@ -217,8 +193,6 @@ sequenceDiagram
     end
 ```
 
-The imperative shell in `LocalGameAuthority`:
-
 ```csharp
 // Application/Dispatchers/LocalGameAuthority.cs
 public void SubmitAction(GameAction action)
@@ -240,32 +214,16 @@ public void SubmitAction(GameAction action)
 }
 ```
 
-### Core contracts
-
-| Contract | Semantics | Implementation details |
-|---|---|---|
-| `GameAction` | Unvalidated player intent (e.g., `MoveUnitAction`). | Immutable `record`. `Execute(IReadOnlyGameState)` evaluates rules against read-only state and returns a `GameResult`. |
-| `GameEvent` | Validated domain fact (e.g., `UnitMovedEvent`). | Immutable `record`. Consumed exclusively by `GameEventApplier`. |
-| `GameResult` | Evaluation outcome. | Closed discriminated union (`Accepted(events)` \| `Rejected(error)`) enforced via private/internal constructors. |
-| `GameError` | Structured rejection reason. | Typed `record` hierarchy (`PathBlockedError`, `NoStaminaLeftError`, `TargetOutOfRangeError`, etc.), eliminating stringly-typed error handling. |
-
-All action and event constructors perform defensive copies of collection arguments via `ReadOnlyCopy`, guaranteeing post-construction immutability across queues and listeners.
-
-### Pre-execution pipeline guards
-
-Before delegating to `action.Execute(state)`, `GameSystem.Decide` enforces cross-cutting invariants against `IReadOnlyGameState`:
-
-1. **Player existence:** Submitting `PlayerId` exists in `IReadOnlyGameState.HasPlayer`.
-2. **Turn ownership:** `PlayerId` matches `IReadOnlyGameState.CurrentPlayerId` (`PlayerOutOfTurnError`).
-3. **Initiative ownership:** For `UnitAction` subtypes, the target unit sits at the head of `GameState.UnitQueue` (`NotThisUnitsTurnError`).
-
-Individual rule handlers assume these invariants hold and do not duplicate turn-validation logic. (`MoveUnitAction` additionally checks unit ownership, and `EndTurnAction` checks that the head-of-queue unit belongs to the submitter.)
+- **Contracts:** `GameAction` (immutable `record` with `Execute(IReadOnlyGameState)`), `GameEvent` (immutable `record` consumed by `GameEventApplier`), `GameResult` (closed discriminated union: `Accepted(events)` | `Rejected(error)`), and `GameError` (typed `record` hierarchy: `PathBlockedError`, `NoStaminaLeftError`, `TargetOutOfRangeError`, etc.). Collection arguments are defensively copied via `ReadOnlyCopy`.
+- **Pre-execution guards:** Before calling `action.Execute(state)`, `GameSystem.Decide` verifies: (1) submitting `PlayerId` exists (`HasPlayer`), (2) `PlayerId == CurrentPlayerId` (`PlayerOutOfTurnError`), and (3) for `UnitAction` subtypes, the acting unit is at the head of `UnitQueue` (`NotThisUnitsTurnError`). (`MoveUnitAction` and `EndTurnAction` additionally verify unit ownership.)
 
 ---
 
-## Domain model
+## 3. Simulation core
 
-Runtime state (red) is separated from static designer definitions (blue) and exposed to consumers through read-only view interfaces (green). All state property setters and mutable backing collections (`MutableOccupiers`, `MutableOutgoing`, `MutableVisibleTiles`) are `internal` to `Domain` and visible only to `Systems` via `[assembly: InternalsVisibleTo]`. Definitions are treated as immutable flyweights referenced by ID.
+### Domain model
+
+Runtime state (red) is separated from static flyweight definitions (blue) and exposed via read-only view interfaces (green). Downcasting to concrete state types outside `Domain` and `Systems` cannot mutate state because all setters and backing collections (`MutableOccupiers`, `MutableOutgoing`, `MutableVisibleTiles`) are `internal`.
 
 ```mermaid
 classDiagram
@@ -396,65 +354,25 @@ classDiagram
     style MapDefinition fill:#dbeafe,stroke:#2563eb,color:#1e40af
 ```
 
-### Key architectural characteristics
+- **Graph-based spatial topology:** Each `TileState` stores directed `Edge` instances (`IReadOnlyEdge`) carrying a `MovementCost`. Pathfinding traverses graph edges rather than implicit grid neighbors to support variable costs, directional links, and barriers (currently all tiles are uniform land with cost 1).
+- **Dual spatial indexing:** Occupancy is maintained in both `TileState.EntityOccupiersIDs` and `EntityState.Position` for $O(1)$ lookups, kept in sync by `MovementEventHandler` and `UnitEventHandler`.
+- **Dual-constructor hydration:** `UnitState` provides a definition constructor (fresh spawns at max pools) and an explicit-value constructor (snapshot restore, reconnection, tests). Both resolve `UnitDefinition` from `UnitDB` at construction.
+- **Decoupled ownership & allegiance:** Entities store `OwnerId` (`IOwnedEntity`) while `TeamId` lives on `PlayerState`, resolved via `AreAllies` / `AreEnemies` queries on `IReadOnlyGameState` (not yet consulted by rules).
+- **Known inconsistency:** `PlayerState.VisibleTiles` uses `HashSet<Vector3Int>` rather than `HexCoord` (unused until fog of war is implemented).
 
-- **Type- and assembly-enforced read/write separation:** Downstream modules (`Ability`, `Input`, `Presentation`, `UI`) and rule evaluators (`Decide`) consume `IReadOnlyGameState` and its child view interfaces. Mutable collections are wrapped behind covariant `IReadOnlyCollection<T>` / `IReadOnlyList<T>` properties backed by `internal` collections, and all state setters are `internal`—so even downcasting to a concrete `GameState` or `UnitState` outside `Domain` and `Systems` fails compilation.
-- **Graph-based spatial topology:** Each `TileState` maintains an adjacency list of directed `Edge` instances (`IReadOnlyEdge`) carrying a `MovementCost`. Pathfinding traverses graph edges rather than implicit grid neighbors, so variable terrain costs, directional links, and barriers can be expressed in data. (Today every tile is uniform land with cost 1, and movement legality only checks that a tile exists and is unoccupied.)
-- **Dual spatial indexing:** Occupancy is indexed both on `TileState.EntityOccupiersIDs` (backed by `MutableOccupiers`) and `EntityState.Position`. This yields $O(1)$ occupancy queries while keeping index synchronization inside the event handlers.
-- **Dual-constructor state hydration:** `UnitState` provides a definition-based constructor for fresh spawns (pools initialized to maximum) and an explicit-value constructor intended for snapshot restore, reconnection, and test setup. Both resolve `UnitDefinition` from the static `UnitDB` registry at construction, so building a `UnitState` requires the registry to be populated.
-- **Decoupled ownership and allegiance:** Entities track `OwnerId` (`IOwnedEntity`) while allegiance (`TeamId`) resides on `PlayerState`. Generic `AreAllies` / `AreEnemies` queries on `IReadOnlyGameState` resolve team membership across any `IReadOnlyEntityState, IOwnedEntity` pair, so FFA and team layouts need no rule changes. No rule consults these queries yet.
-- **Known inconsistency:** `PlayerState.VisibleTiles` (`MutableVisibleTiles`) is a `HashSet<Vector3Int>` while everything else uses `HexCoord`. It is unused until fog of war lands.
+### Rules & systems
 
----
+- **Invariants & fault isolation:**
+  - *Compile-time purity:* `Decide` receives `IReadOnlyGameState`; monotonic counters (`NextEntityId`) are peeked during `Decide` and incremented only during `Apply`. Determinism holds given identical static registries (`UnitDB`, `AbilityDB`).
+  - *Single-writer, infallible apply:* `GameEventApplier` dispatches to `MovementEventHandler`, `TurnEventHandler`, and `UnitEventHandler`. Validation happens strictly in `Decide`; an exception in `Apply` signals an internal invariant bug (e.g., duplicate entity ID on spawn; unit death is not implemented yet).
+  - *Rejections vs. exceptions:* Invalid client/stale inputs return typed `GameResult.Rejected` values routed to `IGameEventSink.OnActionRejected`; broken static-data invariants throw to fail fast on authoring errors.
+- **Initiative & turn resolution (`TurnSystem.EndTurn`):** Purges missing entity IDs from the head of a cloned `UnitQueue`, advances the round if empty (`speed` descending, `Id` ascending, increments `CurrentTurn`), verifies the submitter owns the front unit, dequeues it (wrapping if the queue empties), and emits a self-contained `TurnEndedEvent` carrying the next `CurrentPlayerId`, turn number, full post-transition `UnitQueue` snapshot, round-boundary flag, and the next unit's pre-computed post-recovery stamina and move allowance.
+- **Movement & path validation (`MovementSystem`):** Shares `CanEnter`, `StepCost`, and `CheckMovementBudget` across `Build` (BFS `MovementMap` for UI reachability overlays and `ReconstructPath`) and `MoveUnit` (hop-by-hop validation: existence, ownership, bounds, origin match, edge connectivity, tile vacancy, and budget). Under the **stamina overdraft rule**, a unit may enter a tile whenever remaining stamina is greater than `0` *before* entry, deducting the full tile cost afterward (allowing negative stamina on the final step).
+- **Entity spawning (`UnitSystem.Spawn`):** Validates tile existence, tile vacancy, and definition existence; shared by `SpawnUnitAction` and spawn ability outcomes. `UnitSpawnedEvent` carries only `DefinitionId`, deriving initial stats from `UnitDB` on apply.
 
-## Systems: the rules layer
+### Ability system
 
-The `Systems` module separates evaluation from state mutation:
-
-1. **`Decide`:** Evaluates a `GameAction` against `IReadOnlyGameState` and produces `Accepted(events)` or `Rejected(error)`.
-2. **`Apply`:** Folds accepted `GameEvent`s sequentially into mutable `GameState`.
-
-### Architectural invariants
-
-- **Compile-time immutability during evaluation:** `Decide` (along with all action `Execute` methods and ability outcomes) receives `IReadOnlyGameState` rather than mutable `GameState`. Because state setters and backing collections are `internal` to `Domain`, evaluation paths cannot mutate world state—enforced directly by the C# type system. Monotonic counters (`NextEntityId`) are peeked via `IReadOnlyGameState` during `Decide` and advanced only during `Apply`.
-- **Content-dependent determinism:** `Decide` and `Apply` read static content registries (`UnitDB`, `AbilityDB`) through `UnitState.Definition` and ability lookup. Identical `(state, action)` inputs yield identical events *given identical content data*.
-- **Intended-infallible state application:** All domain validation executes in `Decide`; `GameEventApplier` treats incoming events as authoritative facts and applies them unconditionally. An exception in `Apply` indicates an internal invariant violation (for example, the spawn handler throws on an entity-ID collision, and unit death is not implemented yet).
-- **Single-writer state mutation:** `GameEventApplier` (a type switch routing to `MovementEventHandler`, `TurnEventHandler`, and `UnitEventHandler`) is the sole mutator of `GameState`. The same applier runs against both the authoritative state and client replicas.
-- **Out-of-band rejections:** Rejected actions generate zero domain events and are routed to the submitting client via `IGameEventSink.OnActionRejected`.
-- **Fault isolation (rejections vs. exceptions):** Untrusted or stale client inputs (out-of-range targets, invalid entity IDs, missing target keys) yield typed `GameResult.Rejected` values. Broken static-data invariants (e.g., an outcome querying a range that no step declared) throw to fail fast on authoring errors.
-
-### Initiative & turn resolution
-
-Turns operate at unit granularity. `TurnSystem.EndTurn` executes the following sequence:
-
-1. Clones `UnitQueue` and purges stale/missing entity IDs from the head.
-2. If empty, advances the round: collects all units, sorts by `speed` descending then `Id` ascending, and increments `CurrentTurn`.
-3. Validates that the front unit belongs to the submitting player.
-4. Dequeues the acting unit, wraps to a new round if the queue becomes empty, and peeks the next unit.
-5. Emits a self-contained `TurnEndedEvent` carrying the next `CurrentPlayerId`, the new turn number, a complete **snapshot of the post-transition `UnitQueue`**, a round-boundary flag, and the **next unit's pre-computed post-recovery stamina and move allowance**.
-
-Embedding the computed post-state in the event avoids client-side recalculation drift and keeps `TurnEventHandler` a plain assignment.
-
-### Movement & path validation
-
-`MovementSystem` shares core traversal predicates (`CanEnter`, `StepCost`, `CheckMovementBudget` over `IReadOnlyGameState`, `IReadOnlyUnitState`, and `IReadOnlyEdge`) across two entry points:
-
-- **`Build(IReadOnlyGameState state, IReadOnlyUnitState unit, HexCoord start)`:** Breadth-first search across the tile graph builds a `MovementMap` (accumulated cost, step count, `CameFrom` backpointers). It drives UI reachability overlays and click-to-path reconstruction (`ReconstructPath`).
-- **`MoveUnit(IReadOnlyGameState state, MoveUnitAction action)`:** Validates a client-submitted path hop by hop, returning either a `UnitMovedEvent` or a granular error.
-
-Validation enforces, in order: unit existence, ownership, non-empty path, all tiles within map bounds, path origin matching the unit's position, then per hop: edge connectivity, tile vacancy, and movement/stamina budget.
-
-**Stamina overdraft rule:** Each hop is evaluated sequentially. Entry is permitted whenever remaining stamina is above zero *before* entering the tile; the full tile cost is then deducted, so stamina can go negative on the final step. Sharing `CheckMovementBudget` between the UI preview and authoritative validation keeps displayed reachability and accepted moves in agreement. `MovementEventHandler` applies the move by updating position, stamina, and `RemainingMoves`, and moving the occupancy index entry via `TileState.MutableOccupiers`.
-
-### Entity spawning
-
-`UnitSystem.Spawn` centralizes spawn validation (tile exists, tile vacant, definition exists) over `IReadOnlyGameState` and is shared between direct `SpawnUnitAction` commands and spawn-producing ability outcomes. `UnitSpawnedEvent` carries only the `DefinitionId`; initial stats are derived from `UnitDB` when the event is applied.
-
----
-
-## Ability system
-
-The `Ability` module separates **interactive target acquisition** from **effect resolution** using a typed blackboard.
+Abilities decouple **interactive client target acquisition** from **authoritative effect resolution** via a typed blackboard (`AbilityExecutionContext`).
 
 ```mermaid
 flowchart LR
@@ -492,21 +410,14 @@ flowchart LR
 
 | Component | Role |
 |---|---|
-| `AbilityDefinition` (`ScriptableObject`) | Static configuration: name ID, icon, `StaminaCost` (modeled but not yet enforced), an ordered `AbilityStep` list, and an ordered `AbilityOutcome` list. Implements `IExecutableAbility`. |
-| `AbilityStep` | Describes one targeting prompt (`SelectTileStep`, `SelectEnemyStep`) and the blackboard key it writes. Steps that carry a range implement `IHasRangeConstraint`. |
-| `AbilityExecutionContext` | Scoped key-value store (`int` unit IDs, `HexCoord` positions) for a single cast, holding an `IReadOnlyGameState` reference plus a range-constraint index built from the definition's steps. |
-| `AbilityOutcome` | Effect resolver (`SpawnUnitOutcome`, `DamageOutcome`): reads target keys from the context and queries `IReadOnlyGameState`, validates, and emits `GameEvent`s or a rejection. |
-| `CastAbilityAction` | The command payload: `AbilityId` plus immutable copies of the populated blackboard dictionaries (`Units`, `Tiles`). |
+| `AbilityDefinition` (`ScriptableObject`) | Static config: ID, icon, `StaminaCost` (modeled, not yet enforced), ordered `AbilityStep` list, and ordered `AbilityOutcome` list (`IExecutableAbility`). |
+| `AbilityStep` | Targeting prompt (`SelectTileStep`, `SelectEnemyStep`) writing to a blackboard key; ranged steps implement `IHasRangeConstraint`. |
+| `AbilityExecutionContext` | Scoped key-value store (`int` unit IDs, `HexCoord` positions) holding `IReadOnlyGameState` and a range-constraint map indexed from the definition's steps. |
+| `AbilityOutcome` | Effect resolver (`SpawnUnitOutcome`, `DamageOutcome`) reading blackboard keys against `IReadOnlyGameState` to emit `GameEvent`s or a rejection. |
+| `CastAbilityAction` | Command payload carrying `AbilityId` plus immutable copies of the populated blackboard dictionaries (`Units`, `Tiles`). |
 
-### Key mechanisms
-
-- **Single-source-of-truth range constraints:** Targeting steps implement `IHasRangeConstraint`. When `AbilityExecutionContext` is built from a definition, it indexes each step's range by output key. Outcomes call `runtime.GetRangeConstraint(key)` during `Decide`, so client target highlighting and authoritative range checks use identical bounds.
-- **Re-validation in `Decide`:** `Decide` rebuilds the context from `CastAbilityAction` and re-checks, per outcome: that the required target keys are present, that the caster and target entities exist, that the target is within the declared range, and (for spawns) the shared `UnitSystem.Spawn` rules. Step-level candidate filtering otherwise drives UI affordances only; see [limitations](#scope-and-limitations) for what the authority does not re-check yet.
-- **Atomic composition:** `AbilityDefinition.Execute` evaluates outcomes in order against the *same pre-cast `IReadOnlyGameState`*. If any outcome rejects, the whole cast is rejected; otherwise the emitted event lists are concatenated. Because nothing is applied between outcomes, a later outcome cannot observe the effects of an earlier one (apart from the shadow ID counter below).
-- **Deterministic multi-spawn ID allocation:** `AbilityExecutionContext` keeps a shadow `NextEntityId` counter seeded from `IReadOnlyGameState.NextEntityId`, so one cast with several spawn outcomes allocates unique IDs without mutating state during `Decide`.
-- **Unit-owned abilities:** `UnitDefinition.abilities` stores ability IDs resolved at runtime through `AbilityDB`.
-
-Example outcome implementation:
+- **Shared range constraints & re-validation:** `AbilityExecutionContext` indexes each step's `IHasRangeConstraint` by output key, so UI targeting highlights and `Decide` (`runtime.GetRangeConstraint(key)`) enforce identical bounds. `Decide` verifies target key presence, entity existence, range, and spawn rules (step candidate filtering otherwise drives UI affordances only; see [Scope & limitations](#7-scope--limitations)).
+- **Atomic composition & multi-spawn IDs:** `AbilityDefinition.Execute` evaluates all outcomes against the same pre-cast `IReadOnlyGameState`, rejecting the entire cast if any outcome fails, or concatenating all emitted events. A shadow `NextEntityId` counter on `AbilityExecutionContext` allocates unique IDs across multi-spawn casts without mutating state during `Decide`.
 
 ```csharp
 [Serializable]
@@ -532,9 +443,7 @@ public class DamageOutcome : AbilityOutcome
 }
 ```
 
----
-
-## Application layer: authority and state replication
+### Authority & state replication
 
 ```csharp
 // Application/IGameAuthority.cs
@@ -552,45 +461,22 @@ public interface IGameEventSink
 }
 ```
 
-`Input` submits commands through `IGameAuthority`, and the client listener and presenter receive results through `IGameEventSink`. Neither knows whether the authority runs in-process or across a network boundary. `SubmitAction` is currently synchronous and returns `void`; outcomes arrive through the sink.
-
-### Local authoritative vs. replica state separation
-
-In local execution, `GameManager` builds **two independent `GameState` graphs** from the same `GameSetup`:
-1. **Authoritative state:** Handed to `LocalGameAuthority`, which is the only code that applies events to it.
-2. **Client replica state:** Updated only by applying events received through `IGameEventSink.OnEvents`, using the same `GameEventApplier`.
-
-This mirrors a dedicated-server / thin-client topology in a single process, so state divergence and missing event data show up during development instead of at network-integration time.
-
-`LocalGameAuthority.Dispatch` passes each accepted event batch through a per-player hook (`FilterEventsForPlayer`), which is the seam for server-side visibility filtering. It currently forwards everything.
+`Input` submits commands through `IGameAuthority` (currently synchronous and `void`), and the registered client listener folds accepted `GameEvent`s into an **independent client `GameState` replica** via `GameEventApplier` before forwarding them to `Presentation`. In local play, `GameManager` instantiates separate authoritative and replica graphs to mirror a dedicated-server / thin-client topology; `LocalGameAuthority.Dispatch` passes event batches through a per-player `FilterEventsForPlayer` hook (currently pass-through) as the seam for fog-of-war filtering.
 
 ---
 
-## Input: state machine
+## 4. Client & presentation layer
 
-Player input is an explicit finite state machine (`InputStateMachine`) that routes events from `TileInputController` (`Hover`, `Click`, `CancelClick`, `ClickAbility`) to the active `IInputState`:
+### Input state machine
 
-```csharp
-void OnHoverTile(HexCoord? tile);
-void OnClickTile(HexCoord tile);
-void OnClickOut();
-void OnCancelClick(HexCoord? tile);
-void OnClickAbility(int id);   // index into the selected unit's ability list
-```
+`InputStateMachine` routes pointer and hotkey events from `TileInputController` (`OnHoverTile`, `OnClickTile`, `OnClickOut`, `OnCancelClick`, `OnClickAbility`) to the active `IInputState`:
 
 | State | Responsibility |
 |---|---|
-| `InputIdleState` | Default state. Shows unit info on hover; transitions to `InputSelectionState` on unit click. |
-| `InputSelectionState` | Active when a unit is selected. Shows movement reachability for the local player's active unit, dispatches `MoveUnitAction`, handles re-selection, and starts ability flows. |
+| `InputIdleState` | Default state. Displays unit info on hover; transitions to `InputSelectionState` on unit click. |
+| `InputSelectionState` | Active when a unit is selected. Displays movement reachability for the local player's active unit, dispatches `MoveUnitAction`, handles re-selection, and launches ability flows. |
 | `AbilityFlowState` | Orchestrates multi-step ability targeting. Builds per-step states via `AbilityInputFactory` and dispatches `CastAbilityAction` after the final step. |
 | `SelectTileState` / `SelectEnemyState` | Leaf targeting states that compute valid candidates from `IHasRangeConstraint`, render target highlights, and commit choices to the ability blackboard. |
-
-### State machine invariants
-
-- **Lifecycle ordering:** `SetState(next)` runs `current.Exit()` before `next.Enter()`, so previous visual affordances are torn down before new ones are created.
-- **Scoped affordance ownership:** Overlays, highlights, and locks acquired in `Enter()` are released in `Exit()`.
-- **Modal escape:** `InputStateBase` defaults to returning to `InputIdleState` on cancel or click-out, preventing UI soft-locks.
-- **Read/command segregation:** States read `IReadOnlyGameState` only to compute affordances and affect the simulation solely by emitting `GameAction`s.
 
 ```mermaid
 sequenceDiagram
@@ -610,76 +496,37 @@ sequenceDiagram
     end
 ```
 
-### Capability-scoped context & picking
+- **Lifecycle & modal safety:** `SetState(next)` always calls `current.Exit()` before `next.Enter()` so visual affordances acquired on entry are torn down cleanly. `InputStateBase` defaults to returning to `InputIdleState` on cancel or click-out to prevent soft-locks.
+- **Capability-scoped context (`InputContext`):** States receive `Func<IReadOnlyGameState>`, `Action<GameAction>`, `ILocalView`, a state-transition delegate, and the local player ID, thus holding no references to mutable state, `IGameAuthority`, or scene objects.
+- **Picking & disambiguation:** `TileInputController` separates tile clicks from camera drags via pointer travel and duration thresholds; `TileRaycaster` projects camera rays onto terrain and maps hit points to axial hexes via `IGridCoordinateMapper.WorldToGrid`.
 
-- **Delegate injection (`InputContext`):** States receive `Func<IReadOnlyGameState>` (read-only state accessor), `Action<GameAction>` (command sink), `ILocalView` (visual feedback interface), a state-transition delegate, and the local player ID. They hold no reference to mutable `GameState`, `IGameAuthority`, renderers, or scene objects, which keeps them from mutating state or bypassing the command pipeline.
-- **Pointer disambiguation:** `TileInputController` compares pointer travel distance and press duration against thresholds to tell tile clicks from camera drags. Select and rotate/cancel are bound as separate Input System actions, and ability hotkeys route to `ClickAbility`.
-- **Spatial picking:** `TileRaycaster` projects camera rays onto the terrain layer and maps hit points to axial hex coordinates via `IGridCoordinateMapper.WorldToGrid`.
+### Presentation
 
----
+- **Asynchronous event playback (`GameEventPresenter`):** Enqueues incoming event batches and plays them sequentially via coroutine, yielding on animations (e.g., waiting for spline traversal before processing subsequent events). Updates unit views, health bars, and the initiative queue UI, and drives `IInputController` (re-selecting moved units or advancing selection/idle on turn end). (`GameEvent.IsBlocking` exists on the contract but is unused.)
+- **Single-draw-call grid overlays (`DecalGridRenderer`):** Renders hover, selection, and range overlays via a single URP `DecalProjector` and custom Shader Graph material. `IGridRangeProvider` implementations (e.g., `MovementRangeProvider`) encode axial `(q, r)` overlays into a compact, point-filtered `RGBA32` lookup texture with pre-hashed shader property IDs, keeping overlays at $O(1)$ draw calls regardless of map size.
+- **Spline path traversal (`CharacterPathFollower`):** Interpolates unit movement along arc-length-subdivided Catmull-Rom splines through tile world centers (with duplicated/extrapolated terminal control points) for constant world-space speed, damped look-ahead orientation, and exact target snapping.
+- **Boundary adapters:** `LocalInputPresenter` (`ILocalView`) translates domain structures (`MovementMap`) into presentation providers (`MovementRangeProvider`) so `Input` has zero shader/renderer dependencies; `UnitViewSystem` abstracts scene prefabs behind `IUnitView` and `GridRendererBase`.
 
-## Presentation
+### Hex grid mathematics
 
-### Asynchronous event serialization
-
-While `GameSystem.Decide` and `GameEventApplier` resolve state transitions synchronously in one frame, `GameEventPresenter` enqueues incoming event batches and plays them back **sequentially in a coroutine**. Pacing is decided in the presenter's per-event handler: for example, a `UnitMovedEvent` handler yields until the movement animation finishes before the next event is processed. (`GameEvent.IsBlocking` exists on the event contract but is not currently consumed.)
-
-After each event, the presenter updates the corresponding view state:
-- **Spawn:** Instantiates a unit view.
-- **Move:** Plays spline traversal, then re-selects the unit through `IInputController` to refresh highlights.
-- **Damage:** Updates unit health presentation.
-- **Turn ended:** Refreshes the initiative queue UI, advances the active-unit indicator, and either selects the next unit (if owned by the local player) or returns input to idle.
-
-The presenter therefore also drives `Input` (via `IInputController`), which is why `Presentation` depends on `Input`.
-
-### Single-draw-call grid overlay rendering
-
-`DecalGridRenderer` renders tile highlights, hover indicators, and reachability overlays using a **single URP `DecalProjector`** driven by a custom Shader Graph material:
-
-- Hover and selection coordinates are uploaded as shader vector uniforms.
-- Range overlays are encoded into a compact, point-filtered `RGBA32` lookup texture where texel `(q - minQ, r - minR)` maps directly to axial tile `(q, r)`.
-- `IGridRangeProvider` implementations populate channel buffers (e.g., `MovementRangeProvider` writes normalized reachability to the red channel) and define fill/border color palettes.
-- Shader property IDs are pre-hashed as `static readonly int` identifiers.
-
-This avoids per-tile `GameObject` instantiation, keeps overlay rendering at $O(1)$ draw calls regardless of map size, and isolates new highlight modes in self-contained `IGridRangeProvider` classes.
-
-### Input-to-presentation adapter
-
-`LocalInputPresenter` implements `ILocalView` for the `Input` assembly, translating domain structures (such as `MovementMap`) into presentation providers (`MovementRangeProvider`). `Input` holds no references to shaders, textures, or renderers.
-
-### Spline-based path traversal
-
-`CharacterPathFollower` interpolates unit movement along a **Catmull-Rom spline** through tile world centers (with duplicated/extrapolated terminal control points so the curve passes through its endpoints). Segment arc lengths are approximated by subdivision to keep world-space velocity constant, orientation follows a flattened look-ahead tangent with damped rotation, and the final transform snaps to the exact target to avoid floating-point drift.
-
-### View abstraction
-
-`UnitViewSystem` interacts with scene instances through `IUnitView` and `GridRendererBase`, isolating prefab hierarchy and shader details.
+- **Representation & distance:** `HexCoord` is a `[Serializable] readonly struct` storing axial `(Q, R)` integers and deriving $S = -Q - R$ on demand, with `IEquatable<HexCoord>` and structural hashing for allocation-free dictionary/set lookups. Hex distance is $\max(\vert{}\Delta q\vert{}, \vert{}\Delta r\vert{}, \vert{}\Delta s\vert{})$.
+- **Range & map construction:** `GetCoordsInRange(min, max)` enumerates hex-shaped neighborhoods via bounded `dq`/`dr` loops (avoiding rectangular bounding-box scans). `GameStateFactory.CreateFromMap` builds axial hex maps linked by 6-neighbor directed `Edge`s.
+- **World $\leftrightarrow$ grid projection:** `GridToWorld` applies flat-top axial basis transforms onto the XZ plane; `WorldToGrid` inverts the transform and applies cube rounding (adjusting the component with the largest rounding delta so $q + r + s = 0$) for exact tile-border picking.
 
 ---
 
-## Hex grid mathematics
+## 5. Testing strategy
 
-- **Coordinate representation:** `HexCoord` is a `[Serializable] readonly struct` storing axial `(Q, R)` integers and deriving the cube axis $S = -Q - R$ on demand. It implements `IEquatable<HexCoord>`, structural hashing, and arithmetic operators, enabling allocation-free dictionary and set lookups. Distance uses `Mathf`, and `FromCube` uses `Debug.Assert`.
-- **Distance metric:** Hex distance is computed in cube space as $\max(\vert{}\Delta q\vert{}, \vert{}\Delta r\vert{}, \vert{}\Delta s\vert{})$.
-- **Range queries:** `GetCoordsInRange(min, max)` enumerates the hex-shaped region with bounded `dq`/`dr` loops instead of scanning a rectangular bounding box, filtering by `min`; it drives ability range bounds and target highlighting.
-- **Map construction:** `GameStateFactory.CreateFromMap` generates a hexagonal region in axial coordinates and links the six neighbors of each tile with directed `Edge` instances.
-- **World $\leftrightarrow$ grid projection:** `GridToWorld` applies flat-top axial basis transformations onto the XZ plane. `WorldToGrid` applies the inverse followed by cube rounding (round all three cube components, then correct the component with the largest rounding delta so $q + r + s = 0$ holds) for exact picking at tile borders.
+The suite comprises **157 EditMode tests** (`NUnit` + `NSubstitute`, Unity Test Framework) achieving **94% line coverage across the 4 core modules** (`Domain`, `Systems`, `Ability`, and `Input`). Tests run headlessly against real simulation rules and hand-built states with zero scene dependencies; `NSubstitute` is used solely to mock the `ILocalView` boundary in input tests.
 
----
-
-## Testing strategy
-
-The suite comprises **40 EditMode tests** (`NUnit` + `NSubstitute`, Unity Test Framework) that run the real simulation rules against hand-built states, with no scene dependencies and no mocks of game logic. NSubstitute is used only for the `ILocalView` boundary in input tests.
-
-| Test Suite | Tests | Coverage |
+| Test Suite | Fixtures | Coverage |
 |---|---|---|
-| `MovementSystemTests` | 9 | Valid path traversal; unknown unit; empty, blocked, unconnected, out-of-bounds, and wrong-origin paths; stamina exhaustion; stamina deduction on applying `UnitMovedEvent`. |
-| `TurnSystemTests` | 9 | Queue advancement; round wrap-around re-sorted by `speed` descending with `Id` ascending tie-break; out-of-turn rejection; empty queue; purging missing units; stamina recovery and clamping; `TurnEndedEvent` application. |
-| `AbilitySystemTests` | 8 | Blackboard storage; range constraints taken from `IHasRangeConstraint` steps; in-range resolution and out-of-range rejection; unknown ability IDs; `RangeDefinition` boundaries (including `MinRange == 0`). |
-| `UnitSystemTests` | 3 | Spawning on valid/vacant tiles; missing tile rejection; state changes when `UnitSpawnedEvent` is applied. |
-| `InputSystemTests` | 11 | State machine lifecycle ordering (`Exit` before `Enter`); idle hover and click transitions; selection enter/exit cleanup, re-selection, deselection, and modal cancellation against a substituted `ILocalView`. |
+| **`DomainTests`** | `GameStateTests`, `HexCoordTests`, `PlayerStateTests`, `ReadOnlyCopyTests`, `UnitDBTests`, `UnitStateTests` | Axial/cube hex math and range enumeration; defensive collection copying (`ReadOnlyCopy`); `GameState` entity/tile queries and `AreAllies`/`AreEnemies` resolution; `UnitState` hydration and `UnitDB` lookup/reset invariants. |
+| **`SystemTests`** | `GameSystemTests`, `MessageTypeTests`, `MovementBudgetAndPathfindingTests`, `MovementSystemTests`, `TurnSystemTests`, `UnitSpawnAndEventTests`, `UnitSystemTests` | Pre-execution turn/initiative guards; BFS `MovementMap` reachability, path reconstruction, stamina overdraft/deduction, and path rejection cases; initiative queue sorting (`speed` desc, `Id` asc), stale-unit purging, and stamina recovery; spawn validation and `GameEventApplier` state transitions. |
+| **`AbilityTests`** | `AbilityCastTests`, `AbilityExecutionContextTests`, `AbilityOutcomeTests`, `AbilitySystemTests` | Blackboard key storage and range-constraint indexing (`IHasRangeConstraint`); in-range resolution and out-of-range/missing-target rejections; atomic multi-outcome execution and deterministic multi-spawn ID allocation; unknown ability handling. |
+| **`InputSystemTests`** | `InputSystemTests` | State machine lifecycle ordering (`Exit` before `Enter`); idle hover/click transitions; selection reachability overlays, re-selection, deselection, multi-step ability flows, and modal cancellation against a substituted `ILocalView`. |
 
-A fluent scenario builder keeps tests focused on behavior rather than setup. It lives in `GameStateFactory` inside the `Systems` assembly (not in the test assembly):
+A fluent `ScenarioBuilder` inside `GameStateFactory` (`Systems` assembly) constructs fixtures by applying real `UnitSpawnedEvent`s so test initialization mirrors live gameplay (`TestBase.TearDown` calls `GameStateFactory.Cleanup()` to destroy throwaway `ScriptableObject` definitions):
 
 ```csharp
 var state = GameStateFactory.CreateScenario()
@@ -690,119 +537,91 @@ var state = GameStateFactory.CreateScenario()
     .Build();
 ```
 
-Units are hydrated by applying real `UnitSpawnedEvent`s, so fixtures follow the same initialization path as live gameplay. The builder registers throwaway `ScriptableObject` definitions with `UnitDB`, and `TestBase.TearDown` calls `GameStateFactory.Cleanup()` to destroy them and avoid cross-test leakage.
-
 ---
 
-## Architectural decisions and trade-offs
+## 6. Key architectural decisions
 
 ### 1. Functional core, imperative shell (`Decide` / `Apply`)
-- **Why:** Rules become easy to test (construct state, call `Decide`, assert on events). Given the same state and content data, the same action yields the same events, which is the groundwork for server-authoritative play and, later, replay. Validation that half-mutates state before failing is structurally avoided because `Decide` operates solely on `IReadOnlyGameState`.
-- **Cost:** More boilerplate types per mechanic (action, event, apply handler) plus read-only view interfaces (`IReadOnlyGameState`, `IReadOnlyUnitState`, `IReadOnlyTileState`, etc.) paired with `internal` mutators.
-- **Not claimed:** This is not CQRS (single underlying state model, segregated via read-only interfaces rather than separate read projections) and not event sourcing (nothing is persisted). See [What this architecture is, and is not](#what-this-architecture-is-and-is-not).
+Separating pure validation (`Decide` over `IReadOnlyGameState`) from state mutation (`Apply`) prevents partial mutations on failed validation and makes rules deterministic and unit-testable, at the cost of extra command/event boilerplate and `IReadOnly*` interfaces.
 
 ### 2. Events carry computed results, not instructions (mostly)
-- **Why:** `TurnEndedEvent` embeds the full post-transition `UnitQueue` and the next unit's computed stamina; `UnitMovedEvent` embeds the total stamina cost. `Apply` performs direct assignment, so clients cannot drift by re-deriving values with different logic.
-- **Exception:** `UnitSpawnedEvent` carries only a `DefinitionId`, and initial stats come from `UnitDB` at apply time. Replaying a stored spawn would therefore depend on the content data of the time.
-- **Cost:** Larger event payloads. Stored events could not be re-simulated under changed rules without re-deciding the original actions.
+`TurnEndedEvent` and `UnitMovedEvent` embed computed post-transition values (queue snapshot, recovered stamina, total move cost) so `Apply` is plain assignment and clients cannot drift. *(Exception: `UnitSpawnedEvent` stores only `DefinitionId` and resolves initial stats from `UnitDB` on apply.)*
 
 ### 3. Rejections are typed values off the event stream
-- **Why:** Domain events record facts that occurred; a rejected action changes nothing, so other clients and any future log never see it. Typed `GameError` records let the UI react structurally instead of parsing strings.
+Invalid actions emit zero events and return structured `GameError` records to the submitting client via `OnActionRejected`, letting the UI handle failures without string parsing.
 
 ### 4. Exceptions for bugs, rejections for players
-- **Why:** In multiplayer, client input is untrusted. Any failure a player can trigger (stale clicks, invalid targets, forged payloads) yields a typed `GameResult.Rejected`. An exception indicates a programmer or content-authoring mistake and fails fast.
+Any failure triggerable by untrusted or stale client input yields `GameResult.Rejected`; exceptions are reserved for programmer or content-authoring invariant violations to fail fast.
 
 ### 5. Transport-agnostic authority interface with a separate client replica
-- **Why:** `Input` talks to `IGameAuthority`, and results come back through `IGameEventSink`. Maintaining an independent client `GameState` that is fed only by received events makes the single-player build behave like a networked client from the start.
-- **Cost:** Minor indirection and duplicate `GameState` memory in local execution.
+Routing commands through `IGameAuthority` and feeding an independent client `GameState` replica solely via `IGameEventSink` forces single-player execution to exercise networked client-server boundaries from day one.
 
 ### 6. Deterministic ID allocation without mutating state
-- **Why:** Entity IDs are peeked via `IReadOnlyGameState.NextEntityId` during `Decide` and consumed when `UnitSpawnedEvent` is applied. A shadow counter on `AbilityExecutionContext` allocates distinct IDs across multi-spawn casts without touching `GameState`, and `UnitEventHandler` guards against collisions at apply time.
+Entity IDs are peeked via `IReadOnlyGameState.NextEntityId` during `Decide` and incremented during `Apply`, with a shadow counter on `AbilityExecutionContext` ensuring unique IDs across multi-spawn casts.
 
 ### 7. Single source of truth for movement rules
-- **Why:** Reachable-area previews (`MovementSystem.Build`) and authoritative validation (`MovementSystem.MoveUnit`) share `CanEnter`, `StepCost`, and `CheckMovementBudget`, which prevents the classic bug where the UI highlights a move the rules reject.
+Reachability previews (`MovementSystem.Build`) and path validation (`MovementSystem.MoveUnit`) share `CanEnter`, `StepCost`, and `CheckMovementBudget`, keeping UI highlights aligned with authoritative rules.
 
 ### 8. Units and abilities are data; code only defines primitives
-- **Why:** `UnitDefinition` and `AbilityDefinition` are `ScriptableObject` assets; steps and outcomes are composed in the inspector through `[SerializeReference]` polymorphic lists. Building a roster from existing primitives is a data-authoring task.
-- **Cost:** Content misconfigurations surface at runtime (mitigated by the fail-fast policy for definition-guaranteed keys).
+`UnitDefinition` and `AbilityDefinition` compose polymorphic `[SerializeReference]` step and outcome lists in the inspector, making content creation data-driven once primitives exist.
 
 ### 9. Blackboard between steps and outcomes
-- **Why:** Steps and outcomes hold no references to each other and communicate through typed keys on `AbilityExecutionContext`. Declaring ranges on steps and querying them by key from outcomes keeps UI highlights and authoritative validation on identical bounds.
-- **Cost:** Blackboard keys are strings, mitigated by conventional defaults (`"targetUnit"`, `"targetTile"`) and fail-fast lookups.
+Steps and outcomes communicate via typed keys on `AbilityExecutionContext` rather than direct references, allowing range constraints declared on steps to be queried by key during `Decide`.
 
 ### 10. Compile-time layering and immutability with assembly definitions
-- **Why:** Module boundaries between project modules are enforced by the compiler through `.asmdef` files, and iteration on UI/presentation recompiles fewer assemblies. Combined with `internal` state setters/backing collections in `Domain` and `[assembly: InternalsVisibleTo("...Systems")]`, the compiler enforces that only `Systems` (via `GameEventApplier` and `GameStateFactory`) can mutate state while `Ability`, `Input`, `Presentation`, and `UI` are restricted to `IReadOnly*` views.
-- **Limit:** This enforces *project* layering and runtime state immutability only. It does not stop the rules modules from using `UnityEngine` (see decision 17), nor does it freeze `ScriptableObject` definitions at runtime.
+`.asmdef` boundaries enforce module dependencies at compile time, while `internal` setters in `Domain` paired with `[assembly: InternalsVisibleTo("...Systems")]` restrict state mutation to `Systems`.
 
 ### 11. Immutable messages with defensive copies
-- **Why:** Actions and events can be queued, forwarded, or later serialized without being mutated by callers. Constructors also enforce structural invariants (e.g., an empty path cannot construct a `UnitMovedEvent`).
+Action and event `record`s copy collection arguments on construction and validate structural invariants (e.g., non-empty paths), keeping queued or forwarded messages immutable.
 
 ### 12. Input as a state machine with capability-scoped context
-- **Why:** Modal interaction (`idle → select → multi-step ability → idle`) maps cleanly onto an explicit state machine. Injecting `Func<IReadOnlyGameState>` and command delegates through `InputContext` instead of mutable state or authority references keeps states from mutating state or bypassing the command pipeline and makes them testable against a substituted `ILocalView`.
+Modal interaction maps to an explicit state machine injected with narrow delegates (`Func<IReadOnlyGameState>`, `Action<GameAction>`, `ILocalView`), preventing states from mutating state or bypassing `IGameAuthority`.
 
 ### 13. Presentation queue that yields on animations
-- **Why:** Rules resolve synchronously, but players need sequential visual feedback. One coroutine queue gives a deterministic visual order without scattering timing code through gameplay systems.
-- **Subtlety:** The client replica applies an entire event batch before the presenter plays it back, so presentation code that reads `IReadOnlyGameState` during an early event sees post-batch state. Events must carry point-in-time visual data where needed (e.g., damage amounts); keep this in mind when adding event types.
+A single coroutine queue in `GameEventPresenter` serializes visual playback across synchronously resolved event batches. *(Subtlety: because the replica applies the full batch upfront, events must carry point-in-time visual values like damage amounts.)*
 
 ### 14. Single-projector decal overlay with range lookup texture
-- **Why:** Grid overlays render in $O(1)$ draw calls with no per-tile `GameObject` churn, and each highlight mode is an isolated `IGridRangeProvider`.
-- **Cost:** The lookup texture and pixel buffer are rebuilt on each refresh. That is acceptable at current map sizes; pooling is a straightforward optimization.
+Packing highlight layers into an `RGBA32` lookup texture rendered by one URP `DecalProjector` keeps grid overlays at $O(1)$ draw calls without per-tile `GameObject` churn.
 
 ### 15. Static rule systems and lookup databases
-- **Why:** Static rule functions carry no hidden instance state and are easy to test. `UnitDB` and `AbilityDB` lazily load `ScriptableObject` assets from `Resources`.
-- **Cost:** Global static state means tests must register and clean up throwaway definitions (`UnitDB.Register`, `UnitDB.Reset`, `GameStateFactory.Cleanup`), and `Decide` is only deterministic relative to the loaded content. Per-match rule overrides would require turning these registries into injected services.
+Stateless rule functions simplify testing, while `UnitDB` and `AbilityDB` lazily load from `Resources` (requiring explicit `UnitDB.Reset()` / `GameStateFactory.Cleanup()` between tests).
 
 ### 16. Breadth-first movement search
-- **Why:** With uniform step costs, BFS finds shortest paths in tile count with minimal overhead.
-- **Cost:** BFS records the first path that reaches a tile, not the cheapest, once variable terrain costs exist. Switching to Dijkstra is localized to `MovementSystem.Build`, since all callers consume the resulting `MovementMap`.
+BFS finds shortest paths with minimal overhead under uniform step costs; switching to Dijkstra for variable terrain costs is localized to `MovementSystem.Build`.
 
 ### 17. Pragmatic engine coupling in the rules layer
-- **Why:** Using `ScriptableObject` definitions, `Resources` registries, and `Mathf` in `Domain`, `Systems`, and `Ability` keeps content authoring and the code simple, while the rules still run headlessly under the Unity Test Framework.
-- **Cost:** The rules cannot be hosted on a plain .NET runtime as they stand. Running `Decide` outside Unity would require either extracting an engine-free core (state, events, rules, with content behind an interface) or running a headless Unity build.
+Keeping `ScriptableObject`, `Resources`, and `Mathf` inside `Domain`, `Systems`, and `Ability` simplifies authoring while running headlessly in EditMode tests, at the cost of requiring a headless Unity build (or core extraction) for non-Unity servers.
 
 ---
 
-## Scope and limitations
+## 7. Scope & limitations
 
-This codebase is an active work-in-progress vertical slice, not a feature-complete release. The core execution pipeline, rules, and decoupled client architecture are operational; the following are partial, stubbed, or not yet built.
+This codebase is an active work-in-progress vertical slice. Core execution, rules, and client decoupling are operational; the following remain partial or unbuilt:
 
 **Gameplay rules**
-- **Unit death & removal:** Reducing a unit to 0 HP throws `NotImplementedException` in `UnitEventHandler`. `TurnSystem` already purges missing IDs from `UnitQueue`; the remaining work is a removal event applied across `Entities`, `MutableOccupiers`, and `UnitQueue`.
-- **Flat damage resolution:** `armor` and `PenetrationCoefficient` are modeled in data, but `DamageOutcome` applies flat `BaseDamage`.
-- **Ability costs not enforced:** `AbilityDefinition.StaminaCost` is defined but is neither checked nor deducted by any rule.
-- **Ability targeting not fully authoritative:** `Decide` re-checks key presence, entity existence, and range, but it does not re-check that a `SelectEnemyStep` target is actually an enemy (`IReadOnlyGameState.AreEnemies` exists but is unused), and the supplied blackboard keys are not matched against the definition's declared steps. Those filters currently exist only in client-side input states.
-- **Flat maps:** `TerrainType` and per-edge movement costs are supported in `Domain` and `MovementSystem`, but maps are uniform land, and movement legality only checks tile vacancy.
-- **No AI opponent:** The pipeline treats an AI as another producer of `GameAction`s, but no bot controller exists.
+- **Unit death & removal:** Reducing a unit to 0 HP throws `NotImplementedException` in `UnitEventHandler` (`TurnSystem` already purges missing IDs from `UnitQueue`).
+- **Flat damage & un-enforced ability costs:** `armor`, `PenetrationCoefficient`, and `AbilityDefinition.StaminaCost` are modeled in data but not yet applied or checked by rules.
+- **Partial ability validation:** `Decide` checks target presence, existence, and range, but does not yet verify enemy allegiance (`IReadOnlyGameState.AreEnemies` is unused) or match blackboard keys against declared steps.
+- **Uniform maps & no AI:** Per-edge costs and `TerrainType` exist in data, but maps are uniform cost-1 land; no AI action producer exists yet.
 
 **Networking, persistence, and replay**
-- **No transport:** The `IGameAuthority` / `IGameEventSink` boundary and the event-driven replica are in place, but there is no socket/RPC layer or wire serialization for actions and events.
-- **No event log or replay:** Events are not persisted. Replay or server-side match storage would additionally need: a reproducible initial state (today `GameManager` sets `CurrentPlayerId` on both states directly and issues test spawns from `Start`, outside any event stream); self-contained events (spawn stats currently come from `UnitDB`) or a pinned content version; a versioned event serialization format; and event sequence numbers.
-- **Command-side readiness:** `SubmitAction` is synchronous and uncorrelated. A networked authority needs correlation IDs for rejections, idempotent retries, and single-writer ordering per match.
-- **Engine coupling:** The rules layer depends on `UnityEngine` (see [decision 17](#17-pragmatic-engine-coupling-in-the-rules-layer)), which matters for any non-Unity server host.
-- **Fog of war:** `PlayerState.VisibleTiles` (`MutableVisibleTiles`) and `LocalGameAuthority.FilterEventsForPlayer` are wired into dispatch, but the filter forwards all events. Filtering will also mean clients no longer receive the full stream, so replicas will need redacted or per-viewer event variants rather than a verbatim copy of the authoritative events.
+- **No transport or persistence:** Socket/RPC serialization, correlation IDs for async `SubmitAction`, event storage, deterministic initial-state snapshots, and self-contained spawn events are not yet implemented.
+- **Fog of war & engine coupling:** `LocalGameAuthority.FilterEventsForPlayer` currently forwards all events (redacted/per-viewer event variants will be needed once active); rules depend on `UnityEngine` (see [decision 17](#17-pragmatic-engine-coupling-in-the-rules-layer)).
 
 **Code-level loose ends**
-- **Prototype composition root:** `GameManager` initializes test units and hardcodes the local player ID. `AbilityFlowState` builds `CastAbilityAction` with `playerId: 1`, and `GameEventPresenter` defaults to player 1 (`GameManager` does not pass the ID through) instead of using `InputContext.LocalPlayerId`.
-- **Unused abstractions:** `IGameEventHandler`, `IGameSystem`, `GameEvent.IsBlocking`, and the `EventBus` module are declared but not used by the current gameplay loop. The applier is a plain type switch, so adding an event type means updating both `GameEventApplier` and the presenter.
-- **Test scaffolding in a production assembly:** `ScenarioBuilder` and `GameStateFactory.Cleanup` (which create and destroy `ScriptableObject`s) live in `Systems`.
-- **Type inconsistency:** `PlayerState.VisibleTiles` (`MutableVisibleTiles`) uses `Vector3Int` rather than `HexCoord`.
+- **Prototype composition root:** `GameManager` spawns test units and hardcodes player ID `1` in `AbilityFlowState` and `GameEventPresenter` instead of reading `InputContext.LocalPlayerId`.
+- **Unused abstractions & test helpers:** `IGameEventHandler`, `IGameSystem`, `GameEvent.IsBlocking`, and `EventBus` are unused; `ScenarioBuilder` and `GameStateFactory.Cleanup` live inside `Systems`; `PlayerState.VisibleTiles` uses `Vector3Int` rather than `HexCoord`.
 
 ---
 
-## Tech stack
+## 8. Tech stack & repository layout
 
 | Category | Technology |
 |---|---|
 | **Engine & Runtime** | Unity 6.0, C# 9.0 (`record` types, pattern matching, `readonly struct`, covariant `IReadOnly*` interfaces, nullable reference types) |
 | **Rendering** | Universal Render Pipeline (URP), URP Decal Projector, Shader Graph |
-| **Input** | Unity Input System (`com.unity.inputsystem`) |
-| **Content Serialization** | `ScriptableObject` assets with `[SerializeReference]` polymorphism |
-| **Testing & Mocking** | Unity Test Framework (EditMode), NUnit, NSubstitute |
-| **Modularity** | Unity Assembly Definitions (`.asmdef` per architectural layer with `InternalsVisibleTo` state encapsulation) |
-
----
-
-## Repository layout
+| **Input & Content** | Unity Input System (`com.unity.inputsystem`), `ScriptableObject` assets with `[SerializeReference]` polymorphism |
+| **Testing & Modularity** | Unity Test Framework (EditMode), NUnit, NSubstitute, Unity Assembly Definitions (`.asmdef` + `InternalsVisibleTo`) |
 
 ```text
 .
@@ -830,7 +649,7 @@ This codebase is an active work-in-progress vertical slice, not a feature-comple
 
 ---
 
-## Credits
+## 9. Credits
 
-- **Programming, architecture, game design:** Raúl Castillo Moraz
-- **Art, game design:** David Castillo Moraz ([link])
+- **Programming, architecture, game design:** [Raúl Castillo Moraz](https://www.linkedin.com/in/raul-castillo-moraz/)
+- **Art, game design:** [David Castillo Moraz](https://www.linkedin.com/in/david-castillo-moraz-864660418)
