@@ -74,7 +74,7 @@ This repository is an architectural extraction (~5,000 lines of C# including tes
 
 ### Architecture Overview
 
-The simulation follows a Decider pattern (`Decide` / `Apply`). Commands (`GameAction`) are evaluated against a read-only view of the game state (`IReadOnlyGameState`) and return immutable `GameEvent` records. `GameEventApplier` is the only class allowed to mutate `GameState`, folding those events in one by one.
+The simulation follows an **Imperative Shell, Functional Core** architecture, implemented through a Decider pattern (`Decide` / `Apply`). Commands (`GameAction`) are evaluated against a read-only view of the game state (`IReadOnlyGameState`) and return immutable `GameEvent` records without mutating state. The imperative shell applies those events through `GameEventApplier`, the only class allowed to mutate `GameState`, folding them in one by one.
 
 Rather than maintaining separate read and write models, a single `GameState` serves the whole codebase. Downstream modules (`Ability`, `Input`, `Presentation`, `UI`) only see covariant `IReadOnly*` interfaces. All state setters and backing collections are marked `internal` to `Domain` and exposed exclusively to `Systems` via `[assembly: InternalsVisibleTo]`, preventing accidental mutation at compile time without wrapper allocations.
 
