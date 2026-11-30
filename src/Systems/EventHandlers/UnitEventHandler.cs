@@ -42,7 +42,7 @@ public static class UnitEventHandler
         state.Entities[e.UnitId] = unit;
 
         var tile = state.Tiles[e.Position];
-        tile.EntityOccupiersIDs.Add(e.UnitId);
+        tile.MutableOccupiers.Add(e.UnitId);
 
         state.UnitQueue.Enqueue(e.UnitId);
 

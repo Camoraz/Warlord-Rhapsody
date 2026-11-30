@@ -15,7 +15,7 @@ public class InputSelectionState : InputStateBase
 
     public override void Enter()
     {
-        var unit = ctx.GetState().GetEntity<UnitState>(selectedUnitId);
+        var unit = ctx.GetState().GetEntity<IReadOnlyUnitState>(selectedUnitId);
 
         Debug.Assert(unit != null, $"Unit with ID {selectedUnitId} could not be found.");
 
@@ -65,13 +65,13 @@ public class InputSelectionState : InputStateBase
 
         ctx.View.SetHoverTile(tile.Value);
 
-        GameState state = ctx.GetState();
-        var found = state.Tiles.TryGetValue(tile.Value, out var tileState);
+        IReadOnlyGameState state = ctx.GetState();
+        var found = state.TryGetTile(tile.Value, out var tileState);
 
         if (found && tileState.EntityOccupiersIDs.Count > 0)
         {
             int occupierId = tileState.EntityOccupiersIDs.First();
-            var entity = state.GetEntity<UnitState>(occupierId);
+            var entity = state.GetEntity<IReadOnlyUnitState>(occupierId);
 
             if (entity != null)
             {
@@ -80,7 +80,7 @@ public class InputSelectionState : InputStateBase
         }
         else
         {
-            var selectedUnit = state.GetEntity<UnitState>(selectedUnitId);
+            var selectedUnit = state.GetEntity<IReadOnlyUnitState>(selectedUnitId);
             if (selectedUnit != null)
             {
                 ctx.View.ShowUnitInfo(selectedUnit);
@@ -95,8 +95,8 @@ public class InputSelectionState : InputStateBase
 
     public override void OnClickTile(HexCoord tile)
     {
-        GameState state = ctx.GetState();
-        var found = state.Tiles.TryGetValue(tile, out var tileState);
+        IReadOnlyGameState state = ctx.GetState();
+        var found = state.TryGetTile(tile, out var tileState);
         
         // Handle clicking a tile with entities
         if (found && tileState.EntityOccupiersIDs.Count > 0)
@@ -112,7 +112,7 @@ public class InputSelectionState : InputStateBase
             }
             else
             {
-                var clickedEntity = state.GetEntity<UnitState>(clickedId);
+                var clickedEntity = state.GetEntity<IReadOnlyUnitState>(clickedId);
                 if (clickedEntity != null)
                 {
                     ctx.SetInputState(new InputSelectionState(ctx, clickedId));
@@ -150,7 +150,7 @@ public class InputSelectionState : InputStateBase
         if (num < 1)
             return;
 
-        UnitState selectedUnit = ctx.GetState().GetEntity<UnitState>(selectedUnitId);
+        IReadOnlyUnitState selectedUnit = ctx.GetState().GetEntity<IReadOnlyUnitState>(selectedUnitId);
         if (selectedUnit.Definition.abilities.Count() < num)
         {
             Debug.Log($"Unit only has {selectedUnit.Definition.abilities.Count()} abilities. Clicked: {num}");

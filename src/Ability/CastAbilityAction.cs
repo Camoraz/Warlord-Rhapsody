@@ -27,7 +27,7 @@ public sealed record CastAbilityAction : UnitAction
             : ReadOnlyCopy.Dictionary(new Dictionary<string, HexCoord>());
     }
 
-    public override GameResult Execute(GameState state)
+    public override GameResult Execute(IReadOnlyGameState state)
     {
         if (state == null)
         {

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 
+[System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
 public abstract record GameError;
 
 // Movement

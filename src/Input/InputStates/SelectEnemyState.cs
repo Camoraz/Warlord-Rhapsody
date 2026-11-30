@@ -17,7 +17,7 @@ public class SelectEnemyState : AbilityStepStateBase
         Debug.Log("Select Enemy State enter");
 
         var state = ctx.GetState();
-        var casterPos = state.GetEntity<UnitState>(selectedUnitId).Position;
+        var casterPos = state.GetEntity<IReadOnlyUnitState>(selectedUnitId).Position;
         var rangeConstraint = abilityContext.GetRangeConstraint(key);
 
         validTiles.Clear();
@@ -27,14 +27,14 @@ public class SelectEnemyState : AbilityStepStateBase
 
         foreach (var tileCoord in casterPos.GetCoordsInRange(rangeConstraint.MinRange, rangeConstraint.MaxRange))
         {
-            if (!state.Tiles.TryGetValue(tileCoord, out var tileState))
+            if (!state.TryGetTile(tileCoord, out var tileState))
                 continue;
 
             validTiles.Add(tileCoord);
 
             foreach (var entityId in tileState.EntityOccupiersIDs)
             {
-                if (!state.TryGetEntity<UnitState>(entityId, out var unit))
+                if (!state.TryGetEntity<IReadOnlyUnitState>(entityId, out var unit))
                     continue;
 
                 if (state.GetTeam(unit) != casterTeam)
@@ -55,14 +55,14 @@ public class SelectEnemyState : AbilityStepStateBase
 
         var state = ctx.GetState();
 
-        if (!state.Tiles.TryGetValue(tile, out var tileState) || tileState.EntityOccupiersIDs.Count == 0)
+        if (!state.TryGetTile(tile, out var tileState) || tileState.EntityOccupiersIDs.Count == 0)
         {
             CancelAbility();
             return;
         }
 
         int occupierId = tileState.EntityOccupiersIDs.First();
-        var clickedUnit = state.GetEntity<UnitState>(occupierId);
+        var clickedUnit = state.GetEntity<IReadOnlyUnitState>(occupierId);
 
         if (state.GetTeam(clickedUnit) == state.GetTeam(abilityContext.PlayerId))
         {
@@ -82,10 +82,10 @@ public class SelectEnemyState : AbilityStepStateBase
         if (!tile.HasValue) return;
 
         var state = ctx.GetState();
-        if (state.Tiles.TryGetValue(tile.Value, out var tileState) && tileState.EntityOccupiersIDs.Count > 0)
+        if (state.TryGetTile(tile.Value, out var tileState) && tileState.EntityOccupiersIDs.Count > 0)
         {
             int occupierId = tileState.EntityOccupiersIDs.First();
-            var unit = state.GetEntity<UnitState>(occupierId);
+            var unit = state.GetEntity<IReadOnlyUnitState>(occupierId);
             if (unit != null)
             {
                 ctx.View.ShowUnitInfo(unit);

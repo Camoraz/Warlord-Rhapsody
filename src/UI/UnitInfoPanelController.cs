@@ -26,7 +26,7 @@ public class UnitInfoPanelController : MonoBehaviour
     [SerializeField] private VisualTreeAsset abilityItem;
 
     // Track items
-    private readonly Dictionary<UnitState, VisualElement> queueMap = new();
+    private readonly Dictionary<IReadOnlyUnitState, VisualElement> queueMap = new();
 
     private PanelRenderer panelRenderer;
 
@@ -127,7 +127,7 @@ public class UnitInfoPanelController : MonoBehaviour
 
     // Unit info
 
-    public void SetUnit(UnitState unit, Transform unitModelTransform)
+    public void SetUnit(IReadOnlyUnitState unit, Transform unitModelTransform)
     {
         if (unit == null)
         {
@@ -173,7 +173,7 @@ public class UnitInfoPanelController : MonoBehaviour
 
     // Queue
 
-    private VisualElement CreateQueueItem(UnitState unit)
+    private VisualElement CreateQueueItem(IReadOnlyUnitState unit)
     {
         VisualElement item = queueItemTemplate.Instantiate();
 
@@ -189,7 +189,7 @@ public class UnitInfoPanelController : MonoBehaviour
     }
 
 
-    public void SetQueue(List<UnitState> units)
+    public void SetQueue(IReadOnlyList<IReadOnlyUnitState> units)
     {
         if (unitQueue == null) return;
 

@@ -1,7 +1,9 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using System.Diagnostics.CodeAnalysis;
 
+[ExcludeFromCodeCoverage]
 public class TileInputController : MonoBehaviour, IInputController
 {
     [SerializeField] private TileRaycaster raycaster;
@@ -80,7 +82,7 @@ public class TileInputController : MonoBehaviour, IInputController
 
     public void Initialize(
         IGameAuthority authority,
-        Func<GameState> clientState,
+        Func<IReadOnlyGameState> clientState,
         ILocalView localView,
         int localPlayerId
     )

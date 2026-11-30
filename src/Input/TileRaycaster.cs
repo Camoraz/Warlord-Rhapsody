@@ -1,7 +1,9 @@
 #nullable enable
 using UnityEngine;
 using UnityEngine.InputSystem;
+using System.Diagnostics.CodeAnalysis;
 
+[ExcludeFromCodeCoverage]
 public class TileRaycaster : MonoBehaviour
 {
     [SerializeField] private LayerMask terrainLayer;

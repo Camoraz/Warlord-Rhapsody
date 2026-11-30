@@ -7,28 +7,34 @@ public enum TerrainType {
     obstacle
 }
 
-public class Edge
+public class Edge : IReadOnlyEdge
 {
-    public TileState To;
-    public int MovementCost;
+    public TileState To { get; }
+    public int MovementCost { get; }
+
+    IReadOnlyTileState IReadOnlyEdge.To => To;
+
+    public Edge(TileState to, int movementCost)
+    {
+        To = to;
+        MovementCost = movementCost;
+    }
 }
 
-public class TileState
+public class TileState : IReadOnlyTileState
 {
     public HexCoord Position { get; }
+    public TerrainType TerrainType { get; internal set; }
 
-    public TerrainType TerrainType { get; private set; }
+    internal HashSet<int> MutableOccupiers { get; } = new();
+    internal List<Edge> MutableOutgoing { get; } = new();
 
-    public HashSet<int> EntityOccupiersIDs { get; private set; } = new HashSet<int>();
-
-    public List<Edge> Outgoing { get; private set; }
+    public IReadOnlyCollection<int> EntityOccupiersIDs => MutableOccupiers;
+    public IReadOnlyList<IReadOnlyEdge> Outgoing => MutableOutgoing;
 
     public TileState(HexCoord position, TerrainType terrainType)
     {
         Position = position;
         TerrainType = terrainType;
-
-        EntityOccupiersIDs = new();
-        Outgoing = new();
     }
 }

@@ -1,4 +1,4 @@
 public interface IOwnedEntity
 {
-    int OwnerId { get; set; }
+    int OwnerId { get; }
 }

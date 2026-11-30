@@ -18,15 +18,15 @@ public class UnitViewSystem : MonoBehaviour
         return units[id];
     }
 
-    public void Initialize(GameState state)
+    public void Initialize(IReadOnlyGameState state)
     {
         units.Clear();
 
-        foreach (var kvp in state.Entities)
+        foreach (var entity in state.Entities)
         {
-            if (kvp.Value is UnitState unitState)
+            if (entity is IReadOnlyUnitState unitState)
             {
-                SpawnUnitInternal(kvp.Key, unitState.Position, unitState.Definition);
+                SpawnUnitInternal(unitState.Id, unitState.Position, unitState.Definition);
             }
         }
     }

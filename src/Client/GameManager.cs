@@ -27,13 +27,11 @@ public class GameManager : MonoBehaviour, IGameEventSink
         };
 
         // Initialize server (source of truth)
-        var serverState = GameStateFactory.CreateFromSetup(setup);
-        serverState.CurrentPlayerId = localPlayerId;
+        var serverState = GameStateFactory.CreateFromSetup(setup, localPlayerId);
         authority = new LocalGameAuthority(serverState);
 
         // Client-side state (what this player knows)
-        clientState = GameStateFactory.CreateFromSetup(setup);
-        clientState.CurrentPlayerId = localPlayerId;
+        clientState = GameStateFactory.CreateFromSetup(setup, localPlayerId);
         gameView.Initialize(() => clientState);
 
         // Register this client

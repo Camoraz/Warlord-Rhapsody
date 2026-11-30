@@ -25,7 +25,7 @@ public class DecalGridRenderer : GridRendererBase
     private Material? runtimeMaterial;
     private Texture2D? rangeTexture;
 
-    public override void Initialize(GameState state)
+    public override void Initialize(IReadOnlyGameState state)
     {
         if (decalProjector.material != null)
         {

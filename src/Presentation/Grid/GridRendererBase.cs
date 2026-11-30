@@ -7,7 +7,7 @@ public abstract class GridRendererBase : MonoBehaviour, IGridCoordinateMapper
     [Header("Grid Configuration")]
     [SerializeField] protected float radius = 0.5808705f;
 
-    public abstract void Initialize(GameState state);
+    public abstract void Initialize(IReadOnlyGameState state);
     
     // Updated to accept IGridRangeProvider instead of MovementMap
     public abstract void UpdateVisuals(

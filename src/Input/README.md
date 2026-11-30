@@ -7,7 +7,7 @@ Routes normalized board and UI events to an active `IInputState` (`InputIdleStat
 - **Deterministic transition order:** `InputContext.SetState(next)` always executes `current.Exit()` → `next.SetContext(ctx)` → `next.Enter()`. States can assume prior overlays are torn down and `Context` is bound before `Enter()` runs.
 - **Strict affordance ownership:** States own any highlights, path previews, or range indicators created during `Enter()` or hover handlers and must release them in `Exit()`.
 - **Safe-by-default cancellation:** `InputStateBase` defaults `OnClickOut` and `OnCancelClick` to transitioning back to `InputIdleState`, preventing modal dead-ends.
-- **Command boundary:** States read `GameState` to drive UI affordances and emit `GameAction`s on completion. They never mutate simulation state directly.
+- **Command boundary:** States read `IReadOnlyGameState` (never the concrete `GameState`) to drive UI affordances and emit `GameAction`s on completion. They never mutate simulation state directly.
 
 ## `InputStateBase` Contract
 

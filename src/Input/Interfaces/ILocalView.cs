@@ -8,7 +8,7 @@ public interface ILocalView
     void ClearHover();
     void SetSelectHighlight(HexCoord coords);
     void ClearSelectHighlight(HexCoord coords);
-    void ShowUnitInfo(UnitState state);
+    void ShowUnitInfo(IReadOnlyUnitState state);
     void HideUnitInfo();
     void LockCameraUnit(int unitId);
     void RemoveCameraLock();

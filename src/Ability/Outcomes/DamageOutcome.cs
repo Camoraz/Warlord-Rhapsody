@@ -16,10 +16,10 @@ public class DamageOutcome : AbilityOutcome
 
         var state = runtime.State;
 
-        if (!state.TryGetEntity<UnitState>(runtime.CasterUnitId, out var caster))
+        if (!state.TryGetEntity<IReadOnlyUnitState>(runtime.CasterUnitId, out var caster))
             return GameResult.Fail(new UnitNotFoundError(runtime.CasterUnitId));
 
-        if (!state.TryGetEntity<UnitState>(targetId, out var target))
+        if (!state.TryGetEntity<IReadOnlyUnitState>(targetId, out var target))
             return GameResult.Fail(new UnitNotFoundError(targetId));
 
         // Automatically fetch the range defined by the step that selected TargetUnitKey

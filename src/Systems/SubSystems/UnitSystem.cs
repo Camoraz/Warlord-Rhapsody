@@ -1,6 +1,6 @@
 public static class UnitSystem
 {
-    public static GameResult SpawnUnit(GameState state, SpawnUnitAction action)
+    public static GameResult SpawnUnit(IReadOnlyGameState state, SpawnUnitAction action)
     {
         return Spawn(state, action.PlayerId, action.DefinitionId, action.Position, state.NextEntityId);
     }
@@ -11,9 +11,9 @@ public static class UnitSystem
     /// <paramref name="state"/>, and everything the event needs to be applied safely is checked here.
     /// </summary>
     public static GameResult Spawn(
-        GameState state, int playerId, string definitionId, HexCoord position, int unitId)
+        IReadOnlyGameState state, int playerId, string definitionId, HexCoord position, int unitId)
     {
-        if (!state.Tiles.TryGetValue(position, out var tile))
+        if (!state.TryGetTile(position, out var tile))
             return GameResult.Fail(new TileNotFoundError(position));
 
         if (tile.EntityOccupiersIDs.Count > 0)

@@ -77,7 +77,7 @@ public class LocalInputPresenter : MonoBehaviour, ILocalView
         gridRenderer.UpdateVisuals(CurrentHover, selectedCoords, currentRangeProvider);
     }
 
-    public void ShowUnitInfo(UnitState state) => UISystem.ShowUnitInfo(state, unitSystem.GetUnit(state.Id).Transform);
+    public void ShowUnitInfo(IReadOnlyUnitState state) => UISystem.ShowUnitInfo(state, unitSystem.GetUnit(state.Id).Transform);
     public void HideUnitInfo() => UISystem.HideUnitInfo();
     
     public void LockCameraUnit(int unitId)

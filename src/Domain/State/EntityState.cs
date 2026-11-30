@@ -1,9 +1,8 @@
 using UnityEngine;
 
-public abstract class EntityState
+public abstract class EntityState : IReadOnlyEntityState
 {
-    public int Id { get; set; }
-    public HexCoord Position;
-
-    public string DefinitionId;
+    public int Id { get; internal set; }
+    public string DefinitionId { get; internal set; }
+    public HexCoord Position { get; internal set; }
 }

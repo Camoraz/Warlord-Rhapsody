@@ -1,14 +1,14 @@
 using UnityEngine;
 
-public class UnitState : EntityState, IHasHealth, IOwnedEntity
+public class UnitState : EntityState, IReadOnlyUnitState, IHasHealth, IOwnedEntity
 {
-    public int OwnerId { get; set; }
+    public int OwnerId { get; internal set; }
 
-    public int Health { get; set; }
-    public int MaxHealth { get; set; }
+    public int Health { get; internal set; }
+    public int MaxHealth { get; internal set; }
 
-    public int Stamina { get; set; }
-    public int RemainingMoves { get; set; }
+    public int Stamina { get; internal set; }
+    public int RemainingMoves { get; internal set; }
 
     public UnitDefinition Definition { get; }
 

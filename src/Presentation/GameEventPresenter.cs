@@ -19,7 +19,7 @@ public class GameEventPresenter : MonoBehaviour, IGameEventSink
     [SerializeField] private MonoBehaviour inputControllerComponent = null!;
     private IInputController? InputController;
     
-    private Func<GameState> getState = null!;
+    private Func<IReadOnlyGameState> getState = null!;
     private int localPlayerId = 1; // Temporarily hardcoded
 
     private readonly Queue<GameEvent> eventQueue = new();
@@ -42,7 +42,7 @@ public class GameEventPresenter : MonoBehaviour, IGameEventSink
         }
     }
 
-    public void Initialize(Func<GameState> getState, int localPlayerId = 1)
+    public void Initialize(Func<IReadOnlyGameState> getState, int localPlayerId = 1)
     {
         this.getState = getState;
         this.localPlayerId = localPlayerId;
@@ -99,7 +99,7 @@ public class GameEventPresenter : MonoBehaviour, IGameEventSink
 
             case UnitDamagedEvent damage:
                 Debug.Log($"UNIT {damage.TargetUnitId} took {damage.DamageAmount} damage.");
-                var targetUnit = getState().GetEntity<UnitState>(damage.TargetUnitId);
+                var targetUnit = getState().GetEntity<IReadOnlyUnitState>(damage.TargetUnitId);
                 unitSystem.OnDamage(damage, targetUnit.Health);
                 yield break;
 
@@ -109,7 +109,7 @@ public class GameEventPresenter : MonoBehaviour, IGameEventSink
                 var state = getState();
 
                 var units = turn.UnitQueue
-                    .Select(id => state.GetEntity<UnitState>(id))
+                    .Select(id => state.GetEntity<IReadOnlyUnitState>(id))
                     .Where(u => u != null)
                     .ToList();
 
@@ -118,7 +118,7 @@ public class GameEventPresenter : MonoBehaviour, IGameEventSink
                 int currUnitId = turn.UnitQueue[0];
                 unitSystem.UpdateUnitTurnHighlight(currUnitId);
                 
-                var activeUnit = state.GetEntity<UnitState>(currUnitId);
+                var activeUnit = state.GetEntity<IReadOnlyUnitState>(currUnitId);
                 if (activeUnit != null && activeUnit.OwnerId == localPlayerId)
                 {
                     if (InputController == null)

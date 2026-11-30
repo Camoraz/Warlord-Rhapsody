@@ -16,7 +16,7 @@ public class SpawnUnitOutcome : AbilityOutcome
 
         var state = runtime.State;
 
-        if (!state.TryGetEntity<UnitState>(runtime.CasterUnitId, out var caster))
+        if (!state.TryGetEntity<IReadOnlyUnitState>(runtime.CasterUnitId, out var caster))
             return GameResult.Fail(new UnitNotFoundError(runtime.CasterUnitId));
 
         // Automatically fetch the range defined by the step that selected this tile

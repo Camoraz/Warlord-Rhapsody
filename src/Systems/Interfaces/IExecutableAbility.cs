@@ -6,7 +6,7 @@ public interface IExecutableAbility
     /// Decides what casting the ability would do. Pure: must not mutate <paramref name="state"/>.
     /// </summary>
     GameResult Execute(
-        GameState state,
+        IReadOnlyGameState state,
         int playerId,
         int unitId,
         IReadOnlyDictionary<string, int> units,

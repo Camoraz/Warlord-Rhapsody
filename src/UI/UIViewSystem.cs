@@ -8,7 +8,7 @@ public class UIViewSystem : MonoBehaviour
     [Header("Panels")]
     [SerializeField] private UnitInfoPanelController unitInfoPanel;
 
-    public void ShowUnitInfo(UnitState unit, Transform unitModel)
+    public void ShowUnitInfo(IReadOnlyUnitState unit, Transform unitModel)
     {
         if (unitInfoPanel == null) return;
 
@@ -22,7 +22,7 @@ public class UIViewSystem : MonoBehaviour
         unitInfoPanel.SetUnit(null, null);
     }
 
-    public void SetQueue(List<UnitState> queue)
+    public void SetQueue(IReadOnlyList<IReadOnlyUnitState> queue)
     {
         unitInfoPanel.SetQueue(queue);
     }

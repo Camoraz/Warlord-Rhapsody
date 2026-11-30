@@ -23,7 +23,7 @@ public class AbilityDefinition : ScriptableObject, IExecutableAbility
     /// outcome are returned in order.
     /// </summary>
     public GameResult Execute(
-        GameState state, int playerId, int unitId,
+        IReadOnlyGameState state, int playerId, int unitId,
         IReadOnlyDictionary<string, int> units,
         IReadOnlyDictionary<string, HexCoord> tiles)
     {

@@ -12,15 +12,15 @@ public class InputIdleState : InputStateBase
         if (!tile.HasValue)
             return;
 
-        GameState state = ctx.GetState();
-        var found = state.Tiles.TryGetValue(tile.Value, out var tileState);
+        IReadOnlyGameState state = ctx.GetState();
+        var found = state.TryGetTile(tile.Value, out var tileState);
 
         // FIX: Use EntityOccupiersIDs instead of Occupiers
         if (found && tileState.EntityOccupiersIDs.Count > 0)
         {
             int occupierId = tileState.EntityOccupiersIDs.First();
             
-            var unit = state.GetEntity<UnitState>(occupierId);
+            var unit = state.GetEntity<IReadOnlyUnitState>(occupierId);
 
             if (unit != null)
             {
@@ -43,8 +43,8 @@ public class InputIdleState : InputStateBase
     {
         Debug.Log($"Clicked tile {tile}");
 
-        GameState state = ctx.GetState();
-        var found = state.Tiles.TryGetValue(tile, out var tileState);
+        IReadOnlyGameState state = ctx.GetState();
+        var found = state.TryGetTile(tile, out var tileState);
 
         if (found && tileState.EntityOccupiersIDs.Count > 0)
         {
@@ -52,7 +52,7 @@ public class InputIdleState : InputStateBase
             int occupierId = tileState.EntityOccupiersIDs.First();
 
             // Ensure the clicked entity is actually a unit before selecting it
-            var unit = state.GetEntity<UnitState>(occupierId);
+            var unit = state.GetEntity<IReadOnlyUnitState>(occupierId);
             if (unit != null)
             {
                 ctx.SetInputState(new InputSelectionState(ctx, occupierId));

@@ -3,9 +3,9 @@ using UnityEngine;
 
 public static class MovementSystem
 {
-    public static GameResult MoveUnit(GameState state, MoveUnitAction move)
+    public static GameResult MoveUnit(IReadOnlyGameState state, MoveUnitAction move)
     {
-        if (!state.TryGetEntity<UnitState>(move.UnitId, out var unit))
+        if (!state.TryGetEntity<IReadOnlyUnitState>(move.UnitId, out var unit))
         {
             return GameResult.Fail(new UnitNotFoundError(move.UnitId));
         }
@@ -21,7 +21,7 @@ public static class MovementSystem
 
         foreach (var coord in move.Path)
         {
-            if (!state.Tiles.ContainsKey(coord))
+            if (!state.TryGetTile(coord, out _))
                 return GameResult.Fail(new PathOutOfBoundsError(move.Path));
         }
 
@@ -39,10 +39,10 @@ public static class MovementSystem
         {
             var next = move.Path[i];
 
-            if (!state.Tiles.TryGetValue(current, out var currentTile))
+            if (!state.TryGetTile(current, out var currentTile))
                 return GameResult.Fail(new PathOutOfBoundsError(move.Path));
 
-            Edge edge = currentTile.Outgoing.Find(e => e.To.Position == next);
+            IReadOnlyEdge edge = FindEdge(currentTile, next);
 
             if (edge == null)
                 return GameResult.Fail(new UnconnectedPathError(move.Path, move.Path[i-1], next));
@@ -62,7 +62,7 @@ public static class MovementSystem
         return GameResult.Ok(new UnitMovedEvent(move.UnitId, move.Path, totalCost));
     }
 
-    public static MovementMap Build(GameState state, UnitState unit, HexCoord start)
+    public static MovementMap Build(IReadOnlyGameState state, IReadOnlyUnitState unit, HexCoord start)
     {
         var map = new MovementMap();
 
@@ -81,7 +81,8 @@ public static class MovementSystem
             var current = frontier.Dequeue();
             var currentNode = map.Nodes[current];
 
-            var currentTile = state.Tiles[current];
+            if (!state.TryGetTile(current, out var currentTile))
+                continue;
 
             foreach (var edge in currentTile.Outgoing)
             {
@@ -146,7 +147,7 @@ public static class MovementSystem
     // Each tile entered is its own sub-action: it is allowed while the unit still has
     // stamina left before taking it, and its full cost is paid even if that goes negative.
     // Shared by the reachable-area preview (Build) and the authoritative validation (MoveUnit).
-    private static GameError CheckMovementBudget(UnitState unit, int staminaSpentBefore, int steps)
+    private static GameError CheckMovementBudget(IReadOnlyUnitState unit, int staminaSpentBefore, int steps)
     {
         int staminaLeft = unit.Stamina - staminaSpentBefore;
         if (staminaLeft <= 0)
@@ -158,14 +159,24 @@ public static class MovementSystem
         return null;
     }
 
-    private static int StepCost(Edge edge, UnitState unit)
+    private static IReadOnlyEdge FindEdge(IReadOnlyTileState source, HexCoord to)
+    {
+        foreach (var edge in source.Outgoing)
+        {
+            if (edge.To.Position == to)
+                return edge;
+        }
+        return null;
+    }
+
+    private static int StepCost(IReadOnlyEdge edge, IReadOnlyUnitState unit)
     {
         return edge.MovementCost + unit.Definition.moveCost;
     }
 
-    private static bool CanEnter(GameState state, UnitState unit, HexCoord pos)
+    private static bool CanEnter(IReadOnlyGameState state, IReadOnlyUnitState unit, HexCoord pos)
     {
-        if (!state.Tiles.TryGetValue(pos, out var tile))
+        if (!state.TryGetTile(pos, out var tile))
             return false;
 
         if (tile.EntityOccupiersIDs.Count > 0)

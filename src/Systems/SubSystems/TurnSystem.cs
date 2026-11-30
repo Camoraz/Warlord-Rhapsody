@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 public static class TurnSystem
 {
-    public static GameResult EndTurn(GameState state, EndTurnAction action)
+    public static GameResult EndTurn(IReadOnlyGameState state, EndTurnAction action)
     {
         var queue = new Queue<int>(state.UnitQueue);
 
@@ -11,7 +11,7 @@ public static class TurnSystem
         while (queue.Count > 0)
         {
             int peekedId = queue.Peek();
-            if (state.TryGetEntity<UnitState>(peekedId, out _))
+            if (state.TryGetEntity<IReadOnlyUnitState>(peekedId, out _))
             {
                 break;
             }
@@ -34,7 +34,7 @@ public static class TurnSystem
 
         // Validate the current active unit
         int currentUnitId = queue.Peek();
-        var currentUnit = state.GetEntity<UnitState>(currentUnitId);
+        var currentUnit = state.GetEntity<IReadOnlyUnitState>(currentUnitId);
 
         if (currentUnit.OwnerId != action.PlayerId)
         {
@@ -60,7 +60,7 @@ public static class TurnSystem
 
         // Peek at the actual next unit in line
         int nextUnitId = queue.Peek();
-        var nextUnit = state.GetEntity<UnitState>(nextUnitId);
+        var nextUnit = state.GetEntity<IReadOnlyUnitState>(nextUnitId);
         int nextPlayerId = nextUnit.OwnerId;
 
         return GameResult.Ok(
@@ -75,24 +75,24 @@ public static class TurnSystem
         );
     }
 
-    private static int StaminaAfterRecovery(UnitState unit)
+    private static int StaminaAfterRecovery(IReadOnlyUnitState unit)
     {
         int recovered = unit.Stamina + unit.Definition.staminaRecovery;
         return Math.Min(recovered, unit.Definition.totalStamina);
     }
 
-    private static Queue<int> RebuildUnitQueueCopy(GameState state)
+    private static Queue<int> RebuildUnitQueueCopy(IReadOnlyGameState state)
     {
         var ids = BuildSortedUnitIds(state);
         return new Queue<int>(ids);
     }
 
-    private static List<int> BuildSortedUnitIds(GameState state)
+    private static List<int> BuildSortedUnitIds(IReadOnlyGameState state)
     {
-        var units = new List<UnitState>();
-        foreach (var entity in state.Entities.Values)
+        var units = new List<IReadOnlyUnitState>();
+        foreach (var entity in state.Entities)
         {
-            if (entity is UnitState unit)
+            if (entity is IReadOnlyUnitState unit)
             {
                 units.Add(unit);
             }

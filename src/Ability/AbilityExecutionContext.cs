@@ -2,11 +2,11 @@ using System.Collections.Generic;
 
 /// <summary>
 /// Ephemeral data container for a single ability cast. Populated by steps during input
-/// collection, then read by outcomes during <c>Decide</c> without mutating <see cref="GameState"/>.
+/// collection, then read by outcomes during <c>Decide</c> without mutating the <see cref="IReadOnlyGameState"/>.
 /// </summary>
 public class AbilityExecutionContext
 {
-    public GameState State { get; }
+    public IReadOnlyGameState State { get; }
     public int PlayerId { get; }
     public int CasterUnitId { get; }
 
@@ -28,7 +28,7 @@ public class AbilityExecutionContext
     }
 
     public AbilityExecutionContext(
-        GameState state,
+        IReadOnlyGameState state,
         int playerId,
         int unitId,
         IReadOnlyDictionary<string, int> units,

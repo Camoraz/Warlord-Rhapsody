@@ -7,7 +7,7 @@ Modular, data-driven abilities split into static definitions, interactive steps,
 * **`AbilityDefinition` (Static Data):** An immutable configuration pairing an ordered sequence of `AbilityStep`s with one or more `AbilityOutcome`s.
 * **`AbilityStep` (Input Acquisition):** Prompts the player/AI for a single parameter (e.g., a tile or unit), filters legal candidates, and writes the selection to `AbilityRuntime`.
 * **`AbilityRuntime` (Ephemeral Blackboard):** A short-lived, typed key-value store scoped to a single ability execution. Steps write to it; outcomes read from it—neither knows about the other.
-* **`AbilityOutcome` (Pure Resolution):** Consumes resolved entries from `AbilityRuntime` during `Decide` and emits pure `GameEvent`s without mutating `GameState`.
+* **`AbilityOutcome` (Pure Resolution):** Consumes resolved entries from `AbilityRuntime` during `Decide` and emits pure `GameEvent`s without mutating state: outcomes only see an `IReadOnlyGameState`.
 
 > **Validation boundary:** Step-level candidate filtering drives UI affordances, not authority. `AbilitySystem.Decide` re-validates all `AbilityRuntime` inputs against current `GameState` before executing outcomes, returning `GameResult.Rejected` if state changed or inputs are invalid.
 

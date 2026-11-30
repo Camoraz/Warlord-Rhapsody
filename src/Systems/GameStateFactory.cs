@@ -11,9 +11,10 @@ public static class GameStateFactory
     /// Creates a base GameState from a given MapDefinition.
     /// </summary>
     
-    public static GameState CreateFromSetup(GameSetup setup)
+    public static GameState CreateFromSetup(GameSetup setup, int startingPlayerId = -1)
     {
         var state = CreateFromMap(setup.Map);
+        state.CurrentPlayerId = startingPlayerId;
 
         foreach (var p in setup.Players)
             state.Players[p.Id] = new PlayerState(p.Name, p.TeamId);
@@ -50,14 +51,10 @@ public static class GameStateFactory
             foreach (var dir in HexDirections.All)
             {
                 var neighborPos = pos + dir;
-                if (!state.Tiles.TryGetValue(neighborPos, out var neighborTile))
+                if (!state.TryGetTile(neighborPos, out var neighborTile))
                     continue;
 
-                tile.Outgoing.Add(new Edge
-                {
-                    To = neighborTile,
-                    MovementCost = 1
-                });
+                tile.MutableOutgoing.Add(new Edge (neighborTile, 1));
             }
         }
 
