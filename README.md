@@ -61,7 +61,7 @@ This repository is an architectural extraction (~5,000 lines of C# including tes
 The runtime uses a server-authoritative architecture with a Decide / Apply flow for game actions and events.:
 
 - **Write Side (Server / `IGameAuthority`):** Evaluates commands (`GameAction`) against the canonical `GameState` and emits immutable `GameEvent` deltas.
-- **Read Side (Client):** Folds per-player filtered events into a local `GameState` replica and serves zero-latency queries to Input, UI, and Presentation through covariant `IReadOnly*` interfaces.
+- **Read Side (Client):** Processes incoming player-specific events to maintain a local GameState replica, providing immediate read access to Input, UI, and Presentation.
 
 ### Client-Server Flow
 
@@ -205,7 +205,7 @@ graph TD
         Domain[Domain]
     end
 
-    subgraph UtilityTier ["Utility (unused)"]
+    subgraph UtilityTier ["Utility"]
         EventBus[EventBus]
     end
 
