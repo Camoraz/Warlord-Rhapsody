@@ -1,3 +1,5 @@
+<div align="center">
+
 # Warlord Rhapsody
 
 **A hexagonal, turn-based multiplayer strategy game.**  
@@ -7,9 +9,14 @@ Core gameplay runtime, domain logic, and presentation layer.
 
 ![Warlord Rhapsody logo](https://github.com/user-attachments/assets/874a7b22-2960-4a2d-b936-f62030a484e6)
 
-![](https://github.com/user-attachments/assets/2c2709cc-2ff6-47c8-a764-8d2ce37edce6) ![](https://github.com/user-attachments/assets/0db1d8a4-d96a-4335-9f10-c28d229f5eea)
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/2c2709cc-2ff6-47c8-a764-8d2ce37edce6" width="49%" />
+  <img src="https://github.com/user-attachments/assets/0db1d8a4-d96a-4335-9f10-c28d229f5eea" width="49%" />
+</p>
+</div>
 
 ---
+
 
 ### At a Glance
 
@@ -23,7 +30,7 @@ Core gameplay runtime, domain logic, and presentation layer.
 ## Table of Contents
 
 1. [Overview & Repository Scope](#1-overview--repository-scope)
-2. [Architecture: CQRS & The Decider Pattern](#2-architecture-cqrs--the-decider-pattern)
+2. [Architecture](#2-architecture)
 3. [Simulation Core & Ability Pipeline](#3-simulation-core--ability-pipeline)
 4. [Client, Input & Rendering](#4-client-input--rendering)
 5. [Key Trade-offs & Known Limitations](#5-key-trade-offs--known-limitations)
