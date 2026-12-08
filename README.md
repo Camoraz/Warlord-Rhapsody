@@ -112,7 +112,7 @@ flowchart LR
     Apply["GameEventApplier.Apply<br/>(State Mutation)"]
 
     Action --> Decide
-    State -->|"Read-only access"| Decide
+    State -.->|"Read-only access"| Decide
     Decide --> Result
     Result -->|"Rejected"| Error
     Result -->|"Accepted"| Events
