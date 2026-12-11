@@ -1,0 +1,27 @@
+{
+    "name": "Lobbies.Tests",
+    "rootNamespace": "WarlordRhapsody.Lobbies.Tests",
+    "references": [
+        "Core.Contracts",
+        "Lobbies.Domain",
+        "Lobbies.Application",
+        "Lobbies.Infrastructure",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

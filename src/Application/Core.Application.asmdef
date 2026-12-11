@@ -1,6 +1,6 @@
 {
     "name": "Core.Application",
-    "rootNamespace": "",
+    "rootNamespace": "WarlordRhapsody.Application",
     "references": [
         "GUID:6ff9ed31746fac9cca8ea7a241bf3833",
         "GUID:07d14fcc88374a92ca9ffbb868e166f6",

@@ -6,7 +6,10 @@
         "GUID:409a7b41a255bd65d91b62a7e89ea68e",
         "GUID:aec55e7e75cdb2c118b8887cc0beb442",
         "GUID:e640ce63d4e88959c82073791c5fa9ec",
-        "GUID:07d14fcc88374a92ca9ffbb868e166f6"
+        "GUID:07d14fcc88374a92ca9ffbb868e166f6",
+        "Core.Contracts",
+        "Matches.Domain",
+        "Matches.Application"
     ],
     "includePlatforms": [
         "Editor"

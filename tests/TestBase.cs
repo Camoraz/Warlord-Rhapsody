@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using WarlordRhapsody.Gameplay.Systems;
 
 public abstract class TestBase
 {

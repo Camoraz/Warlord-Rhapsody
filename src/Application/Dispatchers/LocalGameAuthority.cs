@@ -1,68 +1,76 @@
-using System;
-using System.Collections.Generic;
-
+/**
 /// <summary>
 /// The imperative shell around the pure game rules: it owns the authoritative state, asks
 /// <see cref="GameSystem.Decide"/> what an action would do, applies the resulting events to the
 /// state, and tells the listeners.
 /// </summary>
-public class LocalGameAuthority : IGameAuthority
+using System.Collections.Generic;
+using System;
+using WarlordRhapsody.Gameplay.Domain;
+using WarlordRhapsody.Gameplay.Systems;
+
+namespace WarlordRhapsody.Application
 {
-    private readonly GameState state;
-
-    private readonly Dictionary<int, IGameEventSink> listeners = new();
-
-    public LocalGameAuthority(GameState initialState)
+    public class LocalGameAuthority : IGameAuthority
     {
-        state = initialState;
-    }
+        private readonly GameState state;
 
-    public void RegisterListener(int playerId, IGameEventSink listener)
-    {
-        if (!state.HasPlayer(playerId))
-            throw new InvalidOperationException($"Unknown player {playerId}");
+        private readonly Dictionary<int, IGameEventSink> listeners = new();
 
-        listeners[playerId] = listener;
-    }
-
-    public void SubmitAction(GameAction action)
-    {
-        switch (GameSystem.Decide(state, action))
+        public LocalGameAuthority(GameState initialState)
         {
-            case GameResult.Rejected rejected:
-                // Nothing happened, so nothing is applied: only the submitter hears about it.
-                if (listeners.TryGetValue(action.PlayerId, out var submitter))
-                    submitter.OnActionRejected(rejected.Error);
-                break;
-
-            case GameResult.Accepted accepted:
-                // Apply events (transform own state)
-                foreach (var e in accepted.Events)
-                {
-                    GameEventApplier.Apply(state, e);
-                }
-
-                Dispatch(accepted.Events);
-                break;
+            state = initialState;
         }
-    }
 
-    private void Dispatch(IReadOnlyList<GameEvent> events)
-    {
-        foreach (var (playerId, listener) in listeners)
+        public void RegisterListener(int playerId, IGameEventSink listener)
         {
-            var filtered = FilterEventsForPlayer(playerId, events);
+            if (!state.HasPlayer(playerId))
+                throw new InvalidOperationException($"Unknown player {playerId}");
 
-            if (filtered.Count > 0)
+            listeners[playerId] = listener;
+        }
+
+        public void SubmitAction(GameAction action)
+        {
+            switch (GameSystem.Decide(state, action))
             {
-                listener.OnEvents(filtered);
+                case GameResult.Rejected rejected:
+                    // Nothing happened, so nothing is applied: only the submitter hears about it.
+                    if (listeners.TryGetValue(action.PlayerId, out var submitter))
+                        submitter.OnActionRejected(rejected.Error);
+                    break;
+
+                case GameResult.Accepted accepted:
+                    // Apply events (transform own state)
+                    foreach (var e in accepted.Events)
+                    {
+                        GameEventApplier.Apply(state, e);
+                    }
+
+                    Dispatch(accepted.Events);
+                    break;
             }
         }
-    }
 
-    private IReadOnlyList<GameEvent> FilterEventsForPlayer(int playerId, IReadOnlyList<GameEvent> events)
-    {
-        // return everything for now
-        return events;
+        private void Dispatch(IReadOnlyList<GameEvent> events)
+        {
+            foreach (var (playerId, listener) in listeners)
+            {
+                var filtered = FilterEventsForPlayer(playerId, events);
+
+                if (filtered.Count > 0)
+                {
+                    listener.OnEvents(filtered);
+                }
+            }
+        }
+
+        private IReadOnlyList<GameEvent> FilterEventsForPlayer(int playerId, IReadOnlyList<GameEvent> events)
+        {
+            // return everything for now
+            return events;
+        }
     }
 }
+
+**/

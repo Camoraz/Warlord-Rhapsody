@@ -1,0 +1,18 @@
+{
+    "name": "Lobbies.Infrastructure",
+    "rootNamespace": "WarlordRhapsody.Lobbies.Infrastructure",
+    "references": [
+        "Core.Contracts",
+        "Lobbies.Domain",
+        "Lobbies.Application"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}
